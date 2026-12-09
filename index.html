@@ -1258,6 +1258,12 @@
                 font-size: 16px;
             }
 
+            /* 1時間以上（時:分:秒）は桁が増えるので少し小さく */
+            #mainContainer .timer.long {
+                font-size: 14px;
+                letter-spacing: -0.5px;
+            }
+
             #mainContainer .file-size,
             #mainContainer .file-size.active,
             #mainContainer .settings,
@@ -1315,6 +1321,85 @@
                 position: static;
                 order: 99;
                 flex: 0 0 auto;
+            }
+        }
+
+        /* ===== 復元の案内 ===== */
+        .recovery-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .recovery-btn {
+            padding: 8px 16px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .recovery-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .recovery-btn:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        .recovery-btn.primary {
+            background: #ff4757;
+            border-color: #ff4757;
+            color: #fff;
+        }
+
+        .recovery-btn.primary:hover {
+            background: #e8414f;
+        }
+
+        .recovery-btn.danger {
+            color: #c92a2a;
+        }
+
+        /* 復元用の保存が残っていることを示す小さな表示（「あとで」を選んだ場合） */
+        .recovery-pending {
+            display: none;
+            margin-top: 4px;
+            padding: 3px 10px;
+            border: 1px solid #f5c2c7;
+            border-radius: 12px;
+            background: #fff5f5;
+            color: #c92a2a;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .recovery-pending.active {
+            display: inline-block;
+        }
+
+        body.recording-active .recovery-pending {
+            display: none;
+        }
+
+        @media (max-width: 479px), (max-height: 420px) {
+            #mainContainer .recovery-pending {
+                grid-column: 1 / -1;
+                justify-self: center;
+                margin: 0;
+            }
+        }
+
+        @media (max-height: 110px) {
+            #mainContainer .recovery-pending.active {
+                display: none;
             }
         }
 
@@ -1379,6 +1464,21 @@
                 font-size: 11px;
                 padding: 1px 8px;
             }
+
+            .recovery-actions {
+                grid-column: 1 / -1;
+                margin-top: 6px;
+                gap: 6px;
+            }
+
+            .recovery-btn {
+                padding: 4px 10px;
+                font-size: 12px;
+            }
+
+            .recovery-overlay .saving-icon {
+                grid-row: 1 / span 3;
+            }
         }
 
         /* 1行表示：説明文を省き「アイコン 保存中... 12.3 MB」だけにする */
@@ -1429,6 +1529,81 @@
             }
 
             .saving-info-label {
+                display: none;
+            }
+        }
+
+        /* ===== 録画タイトルの入力 ===== */
+        .title-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 15px;
+            color: #1e293b;
+            outline: none;
+        }
+
+        .title-input:focus {
+            border-color: #ff4757;
+            box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.2);
+        }
+
+        @media (max-width: 479px), (max-height: 420px) {
+            .title-input {
+                grid-column: 1 / -1;
+                margin-top: 6px;
+                padding: 4px 8px;
+                font-size: 13px;
+            }
+
+            .title-overlay .saving-icon {
+                grid-row: 1 / span 2;
+            }
+        }
+
+        /* 1行表示：「[タイトル入力欄] [録画開始] [キャンセル]」だけにする */
+        @media (max-height: 110px) {
+            .title-overlay .saving-modal-card {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .title-overlay .saving-icon,
+            .title-overlay .saving-modal-title,
+            .title-overlay .saving-modal-desc {
+                display: none;
+            }
+
+            .title-input {
+                flex: 1 1 auto;
+                min-width: 0;
+                margin: 0;
+                padding: 3px 6px;
+                font-size: 12px;
+            }
+
+            .title-overlay .recovery-actions {
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                margin: 0;
+                gap: 4px;
+            }
+
+            .title-overlay .recovery-btn {
+                padding: 3px 6px;
+                font-size: 11px;
+                white-space: nowrap;
+            }
+        }
+
+        /* 幅の狭い1行表示では、音量バーの幅を確保するためアイコンを省く
+           （ミュート中はバーが灰色になり「MUTE」と表示される） */
+        @media (max-height: 110px) and (max-width: 320px) {
+            #mainContainer .visualizer-label {
                 display: none;
             }
         }
@@ -1506,6 +1681,7 @@
                 <span class="status-dot" id="statusDot"></span>
                 <span id="statusText">クリックして録画開始</span>
             </div>
+            <button type="button" class="recovery-pending" id="recoveryPendingBadge" title="クリックで復元の案内を表示">🛟 復元できる録画データがあります</button>
             <div class="version">Version 2026.12.10</div>
             <div class="settings">
                 <div class="format-select-wrapper">
@@ -1589,6 +1765,36 @@
             </p>
             <div class="saving-modal-info" id="savingModalInfo">保存データ量: 0 MB</div>
         </div>
+    </div>
+
+    <!-- 復元の案内（ブラウザが途中で終了した録画データが残っているとき） -->
+    <div class="saving-modal-overlay recovery-overlay" id="recoveryOverlay" style="display: none;">
+        <div class="saving-modal-card">
+            <div class="saving-icon">🛟</div>
+            <h2 class="saving-modal-title" id="recoveryTitle">前回の録画が途中で終了していました</h2>
+            <p class="saving-modal-desc" id="recoveryDesc">録画データが残っています。復元して保存できます。</p>
+            <div class="saving-modal-info" id="recoveryInfo"></div>
+            <div class="recovery-actions">
+                <button type="button" class="recovery-btn primary" id="recoverySaveButton">復元して保存</button>
+                <button type="button" class="recovery-btn" id="recoveryLaterButton">あとで</button>
+                <button type="button" class="recovery-btn danger" id="recoveryDiscardButton">破棄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 録画タイトルの入力（録画開始時。未入力でも開始できる） -->
+    <div class="saving-modal-overlay title-overlay" id="titleOverlay" style="display: none;">
+        <form class="saving-modal-card" id="titleForm" autocomplete="off">
+            <div class="saving-icon">🎬</div>
+            <h2 class="saving-modal-title">録画タイトル</h2>
+            <p class="saving-modal-desc">ファイル名の末尾に付きます（未入力でも録画できます）</p>
+            <input type="text" class="title-input" id="titleInput" maxlength="80"
+                placeholder="例: 定例会議" aria-label="録画タイトル">
+            <div class="recovery-actions">
+                <button type="submit" class="recovery-btn primary" id="titleStartButton">録画開始</button>
+                <button type="button" class="recovery-btn" id="titleCancelButton">キャンセル</button>
+            </div>
+        </form>
     </div>
 
     <script>
@@ -1682,33 +1888,66 @@
         const savingModalDesc = document.getElementById('savingModalDesc');
         const savingModalInfo = document.getElementById('savingModalInfo');
 
+        // ===== 復元用の保存（IndexedDB） =====
+        // 録画データを保存先ファイルと同時にブラウザ内(PCのローカルディスク)にも書き込み、
+        // ブラウザが意図せず終了した場合に次回起動時に復元できるようにする。
+        // 保存先ファイルは保存確定(close)まで一時ファイル(.crswap)のままのため、
+        // 途中で落ちるとファイル側には何も残らないことがある。
+        // 正常に保存が確定したら消去する。
+        let dbPromise = null;
+
+        // 接続は1回だけ開いて使い回す（毎秒開き直さない）
         function initDB() {
-            return new Promise((resolve) => {
-                const request = indexedDB.open('VideoRecorderDB', 1);
-                request.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains('chunks')) db.createObjectStore('chunks', { autoIncrement: true });
-                    if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
-                };
-                request.onsuccess = (e) => resolve(e.target.result);
+            if (!dbPromise) {
+                dbPromise = new Promise((resolve, reject) => {
+                    const request = indexedDB.open('VideoRecorderDB', 1);
+                    request.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('chunks')) db.createObjectStore('chunks', { autoIncrement: true });
+                        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+                    };
+                    request.onsuccess = (e) => {
+                        const db = e.target.result;
+                        db.onclose = () => { dbPromise = null; };
+                        resolve(db);
+                    };
+                    request.onerror = () => { dbPromise = null; reject(request.error); };
+                });
+            }
+            return dbPromise;
+        }
+
+        function txDone(tx) {
+            return new Promise((resolve, reject) => {
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+                tx.onabort = () => reject(tx.error || new Error('transaction aborted'));
             });
         }
 
         let chunkBackupDisabled = false;
+
+        function disableChunkBackup(err) {
+            if (chunkBackupDisabled) return;
+            console.error('chunk backup failed, disabling further backups', err);
+            chunkBackupDisabled = true;
+            if (isRecording) {
+                statusText.textContent = err && err.name === 'QuotaExceededError'
+                    ? '⚠️ PCの空き容量不足のため、復元用の保存を停止しました（録画は継続中）'
+                    : '⚠️ 復元用の保存を停止しました（録画は継続中）';
+            }
+        }
 
         async function saveChunk(chunk) {
             if (chunkBackupDisabled) return;
             try {
                 const db = await initDB();
                 const tx = db.transaction('chunks', 'readwrite');
-                tx.onerror = () => {
-                    console.error('chunk backup failed, disabling further backups', tx.error);
-                    chunkBackupDisabled = true;
-                };
                 tx.objectStore('chunks').add(chunk);
+                // 容量不足(QuotaExceededError)は abort として通知される
+                txDone(tx).catch(disableChunkBackup);
             } catch (err) {
-                console.error('chunk backup failed, disabling further backups', err);
-                chunkBackupDisabled = true;
+                disableChunkBackup(err);
             }
         }
 
@@ -1716,23 +1955,36 @@
             const db = await initDB();
             const tx = db.transaction('meta', 'readwrite');
             tx.objectStore('meta').put(value, key);
+            return txDone(tx);
         }
 
         async function getMeta(key) {
             const db = await initDB();
-            return new Promise((resolve) => {
+            return new Promise((resolve, reject) => {
                 const tx = db.transaction('meta', 'readonly');
                 const req = tx.objectStore('meta').get(key);
                 req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
             });
         }
 
         async function getAllChunks() {
             const db = await initDB();
-            return new Promise((resolve) => {
+            return new Promise((resolve, reject) => {
                 const tx = db.transaction('chunks', 'readonly');
                 const req = tx.objectStore('chunks').getAll();
                 req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function countChunks() {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction('chunks', 'readonly');
+                const req = tx.objectStore('chunks').count();
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
             });
         }
 
@@ -1741,6 +1993,7 @@
             const tx = db.transaction(['chunks', 'meta'], 'readwrite');
             tx.objectStore('chunks').clear();
             tx.objectStore('meta').clear();
+            return txDone(tx);
         }
 
         formatSelect.addEventListener('change', () => {
@@ -1840,27 +2093,127 @@
             const browserSupported = applyBrowserSupport();
             if (!browserSupported) return;
 
-            const isRec = await getMeta('isRecording');
-            if (isRec) {
-                const savedMimeType = await getMeta('mimeType') || 'video/webm';
-                const fallbackExt = savedMimeType.includes('mp4') ? 'mp4' : 'webm';
-                const fileName = await getMeta('fileName') || `recovered_recording.${fallbackExt}`;
-                const chunks = await getAllChunks();
-                if (chunks.length > 0) {
-                    const recover = confirm(`前回の録画（${fileName}）が途中で終了されました。データを復元してダウンロードしますか？`);
-                    if (recover) {
-                        const blob = new Blob(chunks, { type: savedMimeType });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = fileName;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                    }
-                }
-                await clearDB();
-            }
+            await checkRecovery();
         };
+
+        // ===== 復元の案内 =====
+        const recoveryOverlay = document.getElementById('recoveryOverlay');
+        const recoveryTitle = document.getElementById('recoveryTitle');
+        const recoveryDesc = document.getElementById('recoveryDesc');
+        const recoveryInfo = document.getElementById('recoveryInfo');
+        const recoverySaveButton = document.getElementById('recoverySaveButton');
+        const recoveryLaterButton = document.getElementById('recoveryLaterButton');
+        const recoveryDiscardButton = document.getElementById('recoveryDiscardButton');
+        const recoveryPendingBadge = document.getElementById('recoveryPendingBadge');
+        let pendingRecovery = null; // { fileName, mimeType, startedAt, chunkCount }
+
+        function formatDateTime(ms) {
+            const d = new Date(ms);
+            const p = n => n.toString().padStart(2, '0');
+            return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+        }
+
+        // 「20261210_101500_定例会議.mp4」→「20261210_101500_定例会議_復元.mp4」
+        function recoveredFileName(name, ext) {
+            const dot = name.lastIndexOf('.');
+            const base = dot > 0 ? name.slice(0, dot) : name;
+            const suffix = dot > 0 ? name.slice(dot) : `.${ext}`;
+            return `${base}${base.endsWith('_') ? '' : '_'}復元${suffix}`;
+        }
+
+        async function checkRecovery() {
+            try {
+                // 他のタブで録画中なら、そのタブの復元用データなので触らない
+                if (isLockHeldByOtherTab(readLock())) return;
+                if (!(await getMeta('isRecording'))) return;
+                const chunkCount = await countChunks();
+                if (chunkCount === 0) {
+                    await clearDB();
+                    return;
+                }
+                const mimeType = await getMeta('mimeType') || 'video/webm';
+                const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+                pendingRecovery = {
+                    fileName: await getMeta('fileName') || `recovered_recording.${ext}`,
+                    mimeType,
+                    ext,
+                    startedAt: await getMeta('startedAt'),
+                    chunkCount
+                };
+                showRecoveryDialog('前回の録画が途中で終了していました', 'ブラウザが途中で終了したため、録画データが保存されていません。復元して保存できます。');
+            } catch (err) {
+                console.error('recovery check failed', err);
+            }
+        }
+
+        function showRecoveryDialog(title, desc) {
+            if (!pendingRecovery) return;
+            recoveryTitle.textContent = title;
+            recoveryDesc.textContent = desc;
+            // 録画時間はチャンク数(1秒ごと)からおおよそ求める
+            const sec = pendingRecovery.chunkCount;
+            const len = sec >= 3600
+                ? `${Math.floor(sec / 3600)}時間${Math.floor(sec % 3600 / 60)}分`
+                : `${Math.floor(sec / 60)}分${sec % 60}秒`;
+            const started = pendingRecovery.startedAt ? `${formatDateTime(pendingRecovery.startedAt)} 開始・` : '';
+            recoveryInfo.textContent = `${started}約${len}（${pendingRecovery.fileName}）`;
+            recoverySaveButton.disabled = false;
+            recoveryDiscardButton.disabled = false;
+            recoveryLaterButton.disabled = false;
+            recoveryPendingBadge.classList.remove('active');
+            recoveryOverlay.style.display = 'flex';
+            const overlayWin = recoveryOverlay.ownerDocument.defaultView || window;
+            overlayWin.requestAnimationFrame(() => recoveryOverlay.classList.add('active'));
+        }
+
+        function hideRecoveryDialog() {
+            recoveryOverlay.classList.remove('active');
+            recoveryOverlay.style.display = 'none';
+            recoveryPendingBadge.classList.toggle('active', !!pendingRecovery);
+        }
+
+        async function saveRecoveredFile() {
+            if (!pendingRecovery) return;
+            const { fileName, mimeType, ext } = pendingRecovery;
+            recoverySaveButton.disabled = true;
+            recoveryDiscardButton.disabled = true;
+            recoveryLaterButton.disabled = true;
+            try {
+                // ファイル選択はクリック直後に開く必要があるため、データ読み出しより先に行う
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: recoveredFileName(fileName, ext),
+                    types: [{ description: ext === 'mp4' ? 'MP4 Video' : 'WebM Video', accept: { [`video/${ext}`]: [`.${ext}`] } }]
+                });
+                recoveryDesc.textContent = '復元したファイルを書き込み中です。完了までこのタブを閉じないでください...';
+                const chunks = await getAllChunks();
+                const blob = new Blob(chunks, { type: mimeType });
+                const writable = await handle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                await clearDB();
+                pendingRecovery = null;
+                recoveryTitle.textContent = '✅ 復元して保存しました';
+                recoveryDesc.textContent = `${handle.name}（${(blob.size / (1024 * 1024)).toFixed(1)} MB）`;
+                setTimeout(hideRecoveryDialog, 2500);
+            } catch (err) {
+                recoverySaveButton.disabled = false;
+                recoveryDiscardButton.disabled = false;
+                recoveryLaterButton.disabled = false;
+                if (err && err.name === 'AbortError') return; // 保存先の選択をキャンセル
+                console.error('recovery save failed', err);
+                recoveryDesc.textContent = `保存に失敗しました（${err && err.name ? err.name : 'エラー'}）。別の保存先でもう一度お試しください。`;
+            }
+        }
+
+        recoverySaveButton.addEventListener('click', saveRecoveredFile);
+        recoveryLaterButton.addEventListener('click', hideRecoveryDialog);
+        recoveryPendingBadge.addEventListener('click', () => showRecoveryDialog('復元できる録画データがあります', '前回保存されなかった録画データです。復元して保存できます。'));
+        recoveryDiscardButton.addEventListener('click', async () => {
+            if (!confirm('復元用の録画データを破棄します。元に戻せません。よろしいですか？')) return;
+            try { await clearDB(); } catch (err) { console.error(err); }
+            pendingRecovery = null;
+            hideRecoveryDialog();
+        });
 
         // 録画中だけでなく、ファイル書き込み中（isSaving）もタブクローズをブロックする
         window.addEventListener('beforeunload', (e) => {
@@ -1947,10 +2300,13 @@
         function updateTimer() {
             if (!recordingStartTime || isPaused) return;
             const now = new Date();
-            const elapsed = Math.floor((now - recordingStartTime - totalPausedTime) / 1000);
-            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const elapsed = Math.max(0, Math.floor((now - recordingStartTime - totalPausedTime) / 1000));
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor(elapsed % 3600 / 60).toString().padStart(2, '0');
             const seconds = (elapsed % 60).toString().padStart(2, '0');
-            const text = `${minutes}:${seconds}`;
+            // 1時間未満は「分:秒」、1時間以上は「時:分:秒」
+            const text = hours > 0 ? `${hours}:${minutes}:${seconds}` : `${minutes}:${seconds}`;
+            timerElement.classList.toggle('long', hours > 0);
             if (timerElement.textContent !== text) timerElement.textContent = text;
         }
 
@@ -2431,6 +2787,8 @@
             win.document.body.appendChild(mainContainer);
             // 保存中画面も前面表示ウインドウ側に出す
             win.document.body.appendChild(savingModalOverlay);
+            win.document.body.appendChild(recoveryOverlay);
+            win.document.body.appendChild(titleOverlay);
             pipPlaceholder.classList.add('active');
             updatePipButtonUI();
 
@@ -2447,6 +2805,10 @@
             pipPlaceholder.classList.remove('active');
             pipPlaceholder.after(mainContainer);
             document.body.appendChild(savingModalOverlay);
+            document.body.appendChild(recoveryOverlay);
+            const titleWasOpen = titleOverlay.style.display !== 'none';
+            document.body.appendChild(titleOverlay);
+            if (titleWasOpen) titleInput.focus();
             updatePipButtonUI();
             resumePreviewVideo();
             restartDrawIfRecording();
@@ -2694,7 +3056,58 @@
             return { mimeType: 'video/webm', ext: 'webm', desc: 'WebM Video' };
         }
 
-        async function setupFileWriter(format) {
+        // ===== 録画タイトル =====
+        const titleOverlay = document.getElementById('titleOverlay');
+        const titleForm = document.getElementById('titleForm');
+        const titleInput = document.getElementById('titleInput');
+        const titleCancelButton = document.getElementById('titleCancelButton');
+        let titleResolve = null;
+
+        // ファイル名に使えない文字を「_」に置き換え、前後の空白や末尾の「.」を除く
+        function sanitizeTitle(title) {
+            return (title || '')
+                .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .replace(/[. ]+$/, '')
+                .slice(0, 80);
+        }
+
+        // タイトル入力画面を出し、入力値（未入力は ''）を返す。キャンセル時は null
+        function askRecordingTitle() {
+            return new Promise(resolve => {
+                titleResolve = resolve;
+                titleInput.value = '';
+                titleOverlay.style.display = 'flex';
+                const overlayWin = titleOverlay.ownerDocument.defaultView || window;
+                overlayWin.requestAnimationFrame(() => titleOverlay.classList.add('active'));
+                overlayWin.focus();
+                titleInput.focus();
+            });
+        }
+
+        function closeTitleDialog(result) {
+            titleOverlay.classList.remove('active');
+            titleOverlay.style.display = 'none';
+            const resolve = titleResolve;
+            titleResolve = null;
+            if (resolve) resolve(result);
+        }
+
+        // 「録画開始」ボタン／Enterキー（このクリックの操作で保存先の選択画面を開ける）
+        titleForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            closeTitleDialog(sanitizeTitle(titleInput.value));
+        });
+        titleCancelButton.addEventListener('click', () => closeTitleDialog(null));
+        titleInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeTitleDialog(null);
+            }
+        });
+
+        async function setupFileWriter(format, title = '') {
             if (!('showSaveFilePicker' in window)) {
                 statusText.textContent = '❌ お使いのブラウザは対応していません';
                 return false;
@@ -2708,7 +3121,7 @@
                 const minutes = now.getMinutes().toString().padStart(2, '0');
                 const seconds = now.getSeconds().toString().padStart(2, '0');
 
-                const fileName = `${year}${month}${day}_${hours}${minutes}${seconds}_録画_.${format.ext}`;
+                const fileName = `${year}${month}${day}_${hours}${minutes}${seconds}${title ? '_' + title : ''}.${format.ext}`;
 
                 fileHandle = await window.showSaveFilePicker({
                     suggestedName: fileName,
@@ -2742,6 +3155,17 @@
                 // 前回の失敗などで掴んだままのキャプチャが残っていれば先に解放する
                 releaseMediaResources();
                 try {
+                    // 未保存の復元用データがある場合、新しい録画を始めると消えるため確認する
+                    if (pendingRecovery && !confirm('前回の未保存の録画データ（復元用）があります。\n破棄して新しく録画を始めますか？\n\n（残す場合は「キャンセル」を押し、先に「復元して保存」してください）')) {
+                        showRecoveryDialog('復元できる録画データがあります', '新しく録画を始める前に、復元して保存できます。');
+                        return;
+                    }
+                    if (titleResolve) return; // 入力画面を表示中
+                    const recordingTitle = await askRecordingTitle();
+                    if (recordingTitle === null) {
+                        statusText.textContent = '録画をキャンセルしました';
+                        return;
+                    }
                     const lockAcquired = await acquireRecordingLock();
                     if (!lockAcquired) {
                         statusText.textContent = '⚠️ 他のタブで既に録画中です';
@@ -2756,18 +3180,22 @@
                     const preferredFormat = formatSelect.value;
                     const recordingFormat = getSupportedRecordingFormat(preferredFormat);
 
-                    if (!(await setupFileWriter(recordingFormat))) {
+                    if (!(await setupFileWriter(recordingFormat, recordingTitle))) {
                         resetSelectsEnabled();
                         releaseRecordingLock();
                         return;
                     }
 
+                    // 保存先が決まった時点で、前回の復元用データを消して新しい録画用にする
+                    pendingRecovery = null;
+                    hideRecoveryDialog();
                     await clearDB();
                     await setMeta('isRecording', true);
                     if (fileHandle) {
                         await setMeta('fileName', fileHandle.name);
                     }
                     await setMeta('mimeType', recordingFormat.mimeType);
+                    await setMeta('startedAt', Date.now());
 
                     statusText.textContent = '共有する画面を選択してください...';
                     const selectedResolution = resolutionSelect.value;
@@ -2889,12 +3317,10 @@
                         if (e.data.size > 0) {
                             totalRecordedBytes += e.data.size;
                             updateFileSizeDisplay();
-                            if (writableStream) {
-                                queueWrite(e.data);
-                                // 直接ファイル書き出し時はIndexedDBへの二重保存をスキップ（CPU/メモリ/IO負荷激減）
-                            } else {
-                                await saveChunk(e.data);
-                            }
+                            if (writableStream) queueWrite(e.data);
+                            // ブラウザが意図せず終了した場合に備え、復元用にも保存する
+                            // （圧縮済みデータを写すだけなのでCPU負荷はほぼない。正常終了時に消去）
+                            saveChunk(e.data);
                         }
                     };
 
@@ -2919,6 +3345,25 @@
                             console.error(err);
                             statusText.textContent = describeError(err);
                             hideSavingModal(false, describeError(err));
+                            // 保存の確定に失敗した場合は、復元用の保存から取り出せるようにする
+                            if (!chunkBackupDisabled) {
+                                setTimeout(async () => {
+                                    try {
+                                        const chunkCount = await countChunks();
+                                        if (!chunkCount) return;
+                                        const mimeType = await getMeta('mimeType') || recordingFormat.mimeType;
+                                        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+                                        pendingRecovery = {
+                                            fileName: await getMeta('fileName') || `recovered_recording.${ext}`,
+                                            mimeType,
+                                            ext,
+                                            startedAt: await getMeta('startedAt'),
+                                            chunkCount
+                                        };
+                                        showRecoveryDialog('録画ファイルの保存に失敗しました', '復元用に保存していたデータから、別のファイルとして保存できます。');
+                                    } catch (e) { console.error(e); }
+                                }, 3300);
+                            }
                         } finally {
                             releaseRecordingLock();
                             setTimeout(() => {
