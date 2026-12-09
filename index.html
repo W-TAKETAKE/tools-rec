@@ -811,20 +811,15 @@
             display: none;
         }
 
-        /* 右上のボタン群（前面表示切替・録画表示を隠す） */
+        /* 左上のボタン群（前面表示切替・録画表示を隠す）。
+           録画中はプレビュー右上に省電力ボタンがあるため、どの画面でも左上に置いて位置を揃える */
         .corner-tools {
             position: absolute;
             top: 10px;
-            right: 10px;
+            left: 10px;
             display: flex;
             gap: 4px;
             z-index: 20;
-        }
-
-        /* 録画中はプレビュー右上の省電力ボタンと重ならないよう左上へ */
-        .container.expanded .corner-tools {
-            right: auto;
-            left: 10px;
         }
 
         .tool-btn {
@@ -1107,8 +1102,7 @@
 
             #mainContainer .corner-tools {
                 top: 6px;
-                right: 6px;
-                left: auto;
+                left: 6px;
             }
 
             #mainContainer .tool-btn {
@@ -2090,7 +2084,7 @@
             body:not(.pip) #mainContainer:not(.expanded) {
                 width: auto;
                 max-width: none;
-                padding: 24px 52px 30px 34px; /* 右は📌ボタンと重ならないよう広めに */
+                padding: 24px 34px 30px 52px; /* 左は📌ボタンと重ならないよう広めに */
                 min-height: 0;
             }
 
@@ -2146,6 +2140,63 @@
 
         html.theme-dark body:not(.stealth) #mainContainer.expanded .controls-panel {
             background: rgba(255, 255, 255, 0.04);
+        }
+
+        /* ===== 録画画面の左右の仕切り（ドラッグで操作パネルとプレビューの幅を変える） =====
+           横並びの録画画面のときだけ表示する（コンパクト表示・録画表示を隠す中は出さない） */
+        .pane-splitter {
+            display: none;
+        }
+
+        @media (min-width: 480px) and (min-height: 421px) {
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter {
+                display: block;
+                flex: 0 0 14px;
+                align-self: stretch;
+                margin: 0 -7px; /* 左右の隙間が二重にならないよう、自分の幅を打ち消す */
+                position: relative;
+                cursor: col-resize;
+                touch-action: none;
+                z-index: 5;
+                outline: none;
+            }
+
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter::before {
+                content: '';
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 4px;
+                height: 48px;
+                transform: translate(-50%, -50%);
+                border-radius: 2px;
+                background: rgba(100, 116, 139, 0.35);
+                transition: height 0.15s, background 0.15s;
+            }
+
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter:hover::before,
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter:focus-visible::before,
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter.dragging::before {
+                height: 96px;
+                background: rgba(99, 102, 241, 0.85);
+            }
+
+            /* ドラッグで決めた幅（左右とも最低限の幅は残す） */
+            body:not(.stealth) #mainContainer.expanded.split-custom .controls-panel {
+                flex: 0 0 clamp(200px, var(--controls-w), calc(100% - 320px));
+                width: auto;
+                max-width: none;
+            }
+
+            body.split-dragging,
+            body.split-dragging * {
+                cursor: col-resize !important;
+                user-select: none !important;
+            }
+        }
+
+        html.theme-dark body:not(.stealth) #mainContainer.expanded > .pane-splitter::before {
+            background: rgba(203, 213, 225, 0.3);
         }
 
         /* 小さいウインドウ・前面表示ウインドウ：録画タイトルは出さない（場所がないため） */
@@ -2556,6 +2607,8 @@
                 <div class="file-size" id="fileSize">0.00 KB</div>
             </div>
         </div>
+        <div class="pane-splitter" id="paneSplitter" role="separator" aria-orientation="vertical" tabindex="0"
+            title="ドラッグで左右の幅を変更（ダブルクリックで元に戻す）" aria-label="左右の幅を変更"></div>
         <div class="preview-panel">
             <div class="preview-wrapper" id="previewWrapper">
                 <video id="previewVideo" autoplay="" muted="" playsinline=""></video>
@@ -2687,7 +2740,8 @@
         // プレビュー枠を映像の縦横比に合わせる（大きいウインドウで黒帯を出さないため）
         function updatePreviewAspect() {
             const w = previewVideo.videoWidth, h = previewVideo.videoHeight;
-            if (w > 0 && h > 0) document.getElementById('mainContainer').style.setProperty('--ar', (w / h).toFixed(4));
+            // 前面表示中は別ウインドウに移っているため、document から探さず変数を使う
+            if (w > 0 && h > 0) mainContainer.style.setProperty('--ar', (w / h).toFixed(4));
         }
         previewVideo.addEventListener('loadedmetadata', updatePreviewAspect);
         previewVideo.addEventListener('resize', updatePreviewAspect);
@@ -3219,7 +3273,7 @@
             recoveryLaterButton.disabled = true;
             try {
                 // ファイル選択はクリック直後に開く必要があるため、データ読み出しより先に行う
-                const handle = await window.showSaveFilePicker({
+                const handle = await pickSaveFile({
                     suggestedName: recoveredFileName(fileName, ext),
                     types: [{ description: ext === 'mp4' ? 'MP4 Video' : 'WebM Video', accept: { [`video/${ext}`]: [`.${ext}`] } }]
                 });
@@ -3798,6 +3852,88 @@
             }
         });
 
+        // ===== 録画画面の左右の仕切り =====
+        // 操作パネルの幅を「中身の幅に対する割合」で覚え、次回以降も同じ割合で表示する。
+        // 最小幅（左200px・右320px）は CSS の clamp で守る
+        const paneSplitter = document.getElementById('paneSplitter');
+        const SPLIT_RATIO_KEY = 'controlsPaneRatio';
+
+        function applySplitRatio(ratio) {
+            if (ratio == null) {
+                mainContainer.classList.remove('split-custom');
+                mainContainer.style.removeProperty('--controls-w');
+                return;
+            }
+            mainContainer.style.setProperty('--controls-w', `${(ratio * 100).toFixed(2)}%`);
+            mainContainer.classList.add('split-custom');
+        }
+
+        function containerContentBox() {
+            const view = mainContainer.ownerDocument.defaultView || window;
+            const cs = view.getComputedStyle(mainContainer);
+            const rect = mainContainer.getBoundingClientRect();
+            const left = rect.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+            const width = rect.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+                - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            return { left, width: Math.max(1, width) };
+        }
+
+        function currentSplitRatio() {
+            const panel = mainContainer.querySelector('.controls-panel');
+            return panel.getBoundingClientRect().width / containerContentBox().width;
+        }
+
+        function saveSplitRatio(ratio) {
+            try { localStorage.setItem(SPLIT_RATIO_KEY, ratio.toFixed(4)); } catch (e) { /* 保存できなくても続ける */ }
+        }
+
+        (() => {
+            const saved = parseFloat(localStorage.getItem(SPLIT_RATIO_KEY));
+            if (saved > 0 && saved < 1) applySplitRatio(saved);
+        })();
+
+        paneSplitter.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            const body = paneSplitter.ownerDocument.body;
+            paneSplitter.setPointerCapture(e.pointerId);
+            paneSplitter.classList.add('dragging');
+            body.classList.add('split-dragging');
+            let ratio = null;
+            const onMove = (ev) => {
+                const box = containerContentBox();
+                ratio = Math.min(0.9, Math.max(0.05, (ev.clientX - box.left) / box.width));
+                applySplitRatio(ratio);
+            };
+            const onEnd = () => {
+                paneSplitter.removeEventListener('pointermove', onMove);
+                paneSplitter.removeEventListener('pointerup', onEnd);
+                paneSplitter.removeEventListener('pointercancel', onEnd);
+                paneSplitter.classList.remove('dragging');
+                body.classList.remove('split-dragging');
+                // 最小幅で止まった場合も、実際に表示された幅を覚える
+                if (ratio != null) saveSplitRatio(currentSplitRatio());
+            };
+            paneSplitter.addEventListener('pointermove', onMove);
+            paneSplitter.addEventListener('pointerup', onEnd);
+            paneSplitter.addEventListener('pointercancel', onEnd);
+        });
+
+        // ダブルクリックで元の幅に戻す
+        paneSplitter.addEventListener('dblclick', () => {
+            applySplitRatio(null);
+            try { localStorage.removeItem(SPLIT_RATIO_KEY); } catch (e) { /* 無視 */ }
+        });
+
+        // キーボード（←→）でも調整できるようにする
+        paneSplitter.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            const ratio = Math.min(0.9, Math.max(0.05, currentSplitRatio() + (e.key === 'ArrowRight' ? 0.02 : -0.02)));
+            applySplitRatio(ratio);
+            saveSplitRatio(currentSplitRatio());
+        });
+
         // ===== 前面表示（Document Picture-in-Picture） =====
         const PIP_SUPPORTED = 'documentPictureInPicture' in window;
 
@@ -3816,12 +3952,16 @@
             if (previewVideo.srcObject && !isPreviewEcoMode) previewVideo.play().catch(() => { });
         }
 
-        async function openPip() {
+        // forDialogs: タイトル入力と保存先の選択のために、十分な大きさで開く
+        //（前回の大きさを引き継がず、指定の大きさで開く）
+        async function openPip({ forDialogs = false } = {}) {
             if (!PIP_SUPPORTED || pipWindow) return;
             stopMicTest();
             let win;
             try {
-                win = await window.documentPictureInPicture.requestWindow({ width: 360, height: 160 });
+                win = await window.documentPictureInPicture.requestWindow(forDialogs
+                    ? { width: 520, height: 400, preferInitialWindowPlacement: true }
+                    : { width: 360, height: 160 });
             } catch (err) {
                 console.error('documentPictureInPicture.requestWindow failed', err);
                 statusText.textContent = '⚠️ 前面表示ウインドウを開けませんでした';
@@ -4529,6 +4669,121 @@
             if (lock) lock.release().catch(() => { });
         }
 
+        // 保存先の選択画面は、操作したウインドウ（前面表示中はその小さいウインドウ）から開く。
+        // 元のウインドウが最小化などで見えていないと、Chromeは元のウインドウからの
+        // 選択画面を開かずに、すぐ「キャンセル（AbortError）」として返すため
+        // 選択画面がすぐ（人が操作できない速さで）キャンセルになったら、Chromeに拒否されたとみなす
+        const PICKER_INSTANT_ABORT_MS = 700;
+
+        async function pickSaveFile(options) {
+            const startedAt = performance.now();
+            try {
+                return await pickSaveFileInner(options);
+            } catch (err) {
+                if (err && err.name === 'AbortError' && performance.now() - startedAt < PICKER_INSTANT_ABORT_MS) {
+                    err.pickerRefused = true;
+                }
+                throw err;
+            }
+        }
+
+        async function pickSaveFileInner(options) {
+            const win = uiWindow();
+            if (win !== window && typeof win.showSaveFilePicker === 'function') {
+                let handle = null;
+                try {
+                    handle = await win.showSaveFilePicker(options);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') throw err;
+                    console.warn('前面表示ウインドウから保存先を選べなかったため、元のウインドウで開きます', err);
+                }
+                if (handle) {
+                    // 前面表示ウインドウを閉じても書き込みが途切れないよう、元のウインドウ側に複製して使う
+                    try { return structuredClone(handle); } catch (e) { return handle; }
+                }
+            }
+            return window.showSaveFilePicker(options);
+        }
+
+        // Chrome は前面表示ウインドウが小さい（中身がおよそ幅400×高さ250未満）と、
+        // そこからの保存先の選択画面を開かずに「キャンセル（AbortError）」として返す。
+        // 大きさの変更はクリック操作の権利を使い切るため、保存先を選ぶ直前ではなく
+        // 録画ボタンを押した時点で広げ、タイトル入力の「録画開始」のクリックで選択画面を開く
+        const PIP_DIALOG_MIN_INNER_WIDTH = 480;
+        const PIP_DIALOG_MIN_INNER_HEIGHT = 320;
+        let pipSizeBeforeDialogs = null;
+
+        function enlargePipForDialogs() {
+            const win = pipWindow;
+            if (!win || pipSizeBeforeDialogs) return;
+            if (win.innerWidth >= PIP_DIALOG_MIN_INNER_WIDTH && win.innerHeight >= PIP_DIALOG_MIN_INNER_HEIGHT) return;
+            const w = win.outerWidth, h = win.outerHeight;
+            const frameW = w - win.innerWidth, frameH = h - win.innerHeight;
+            try {
+                win.resizeTo(Math.max(w, PIP_DIALOG_MIN_INNER_WIDTH + frameW), Math.max(h, PIP_DIALOG_MIN_INNER_HEIGHT + frameH));
+                pipSizeBeforeDialogs = { win, w, h };
+            } catch (err) {
+                console.warn('前面表示ウインドウを広げられませんでした', err);
+            }
+        }
+
+        // 録画の開始（またはキャンセル）後に元の大きさへ戻す。
+        // すぐ戻せなければ（操作の権利が無い）、次にウインドウ内を押したときに戻す
+        function restorePipSizeAfterDialogs() {
+            if (titleResolve) return; // タイトル入力中（録画ボタンの二度押し）は広げたままにする
+            const saved = pipSizeBeforeDialogs;
+            pipSizeBeforeDialogs = null;
+            if (!saved || saved.win !== pipWindow) return;
+            const restore = () => {
+                try { saved.win.resizeTo(saved.w, saved.h); } catch (e) { /* 操作の権利が無い */ }
+            };
+            restore();
+            setTimeout(() => {
+                if (saved.win !== pipWindow || pipSizeBeforeDialogs) return;
+                if (Math.abs(saved.win.outerWidth - saved.w) <= 2 && Math.abs(saved.win.outerHeight - saved.h) <= 2) return;
+                const onPointerDown = (e) => {
+                    saved.win.removeEventListener('pointerdown', onPointerDown, true);
+                    // 次の録画開始のクリックなら、広げたままにする（戻すと広げ直せなくなる）
+                    if (pipSizeBeforeDialogs || titleResolve) return;
+                    if (!isRecording && recordButton.contains(e.target)) {
+                        pipSizeBeforeDialogs = saved; // その録画の開始後に、改めて元の大きさへ戻す
+                        return;
+                    }
+                    if (saved.win === pipWindow) restore();
+                };
+                saved.win.addEventListener('pointerdown', onPointerDown, true);
+            }, 300);
+        }
+
+        // 通常のタブのウインドウはスクリプトで大きくできない（Chrome の制限）。
+        // 元のウインドウが小さいときは、録画ボタンのクリックで十分な大きさの前面表示ウインドウを
+        // 一時的に開き、タイトル入力の「録画開始」のクリックでそこから保存先の選択画面を開く。
+        // 録画の開始（またはキャンセル）後に閉じて元に戻す
+        let autoPipForDialogs = false;
+
+        function openPipForDialogsIfMainTooSmall() {
+            if (!PIP_SUPPORTED || pipWindow || titleResolve) return null;
+            if (window.innerWidth >= PIP_DIALOG_MIN_INNER_WIDTH && window.innerHeight >= PIP_DIALOG_MIN_INNER_HEIGHT) return null;
+            autoPipForDialogs = true;
+            return openPip({ forDialogs: true }).then(() => {
+                if (!pipWindow) autoPipForDialogs = false;
+            });
+        }
+
+        function closeAutoPipAfterDialogs() {
+            if (!autoPipForDialogs || titleResolve) return;
+            autoPipForDialogs = false;
+            closePip();
+        }
+
+        // 画面の選択画面は元のウインドウに表示されるため、最小化などで見えていなければ元に戻す
+        // （前面表示ウインドウはそのまま残る）
+        function showMainWindowForPicker() {
+            if (pipWindow && document.visibilityState !== 'visible') {
+                try { window.focus(); } catch (e) { /* 戻せなくても続ける */ }
+            }
+        }
+
         async function setupFileWriter(format, title = '') {
             if (!('showSaveFilePicker' in window)) {
                 statusText.textContent = '❌ お使いのブラウザは対応していません';
@@ -4545,21 +4800,30 @@
 
                 const fileName = `${year}${month}${day}_${hours}${minutes}${seconds}${title ? '_' + title : ''}.${format.ext}`;
 
-                fileHandle = await window.showSaveFilePicker({
+                fileHandle = await pickSaveFile({
                     suggestedName: fileName,
                     types: [{
                         description: format.desc,
                         accept: { [`video/${format.ext}`]: [`.${format.ext}`] }
                     }]
                 });
+                // このあと開く画面の選択画面が見えるようにする（保存先を選んだ直後に行う）
+                showMainWindowForPicker();
                 await setMeta('fileName', fileHandle.name);
                 await setMeta('mimeType', format.mimeType);
                 writableStream = await fileHandle.createWritable();
                 return true;
             } catch (err) {
-                statusText.textContent = err && err.name === 'AbortError'
-                    ? '⚠️ ファイル保存をキャンセルしました'
-                    : describeError(err);
+                console.warn('setupFileWriter failed', err, {
+                    pip: !!pipWindow,
+                    mainVisibility: document.visibilityState,
+                    pipVisibility: pipWindow ? pipWindow.document.visibilityState : null
+                });
+                statusText.textContent = err && err.pickerRefused
+                    ? '⚠️ 保存先の選択画面を開けませんでした（ブラウザが拒否）'
+                    : err && err.name === 'AbortError'
+                        ? '⚠️ ファイル保存をキャンセルしました'
+                        : describeError(err);
                 return false;
             }
         }
@@ -4574,12 +4838,17 @@
 
         recordButton.addEventListener('click', async () => {
             if (!isRecording) {
+                // 前面表示が小さいと保存先の選択画面を開けないため、先に広げておく（await より前に行う）
+                enlargePipForDialogs();
+                // 元のウインドウが小さいときは、一時的に前面表示ウインドウを開いてそこで入力・選択する
+                const pipForDialogs = openPipForDialogsIfMainTooSmall();
                 // マイクテスト中なら終わらせる（同じマイクを二重に掴まない）
                 stopMicTest();
                 setMicTestHint('');
                 // 前回の失敗などで掴んだままのキャプチャが残っていれば先に解放する
                 releaseMediaResources();
                 try {
+                    if (pipForDialogs) await pipForDialogs;
                     // 未保存の復元用データがある場合、新しい録画を始めると消えるため確認する
                     if (pendingRecovery && !confirm('前回の未保存の録画データ（復元用）があります。\n破棄して新しく録画を始めますか？\n\n（残す場合は「キャンセル」を押し、先に「復元して保存」してください）')) {
                         showRecoveryDialog('復元できる録画データがあります', '新しく録画を始める前に、復元して保存できます。');
@@ -4874,6 +5143,9 @@
                     await clearDB();
                     statusText.textContent = describeError(err);
                     releaseRecordingLock();
+                } finally {
+                    restorePipSizeAfterDialogs();
+                    closeAutoPipAfterDialogs();
                 }
             } else {
                 if (mediaRecorder) mediaRecorder.stop();
