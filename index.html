@@ -2084,7 +2084,7 @@
             zoom: var(--dialog-zoom, 1);
         }
 
-        /* 横に広いウインドウの待機画面：左に録画ボタン・マイクテスト、右に設定、下に録画の履歴。
+        /* 横に広いウインドウの待機画面：左に録画ボタン・マイクテスト、右に設定。
            縦を短くして、そのぶん大きく拡大できるようにする */
         @media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
             body:not(.pip) #mainContainer:not(.expanded) {
@@ -2102,8 +2102,7 @@
                     "btn    set"
                     "status set"
                     "badge  set"
-                    "mic    set"
-                    "hist   hist";
+                    "mic    set";
                 column-gap: 36px;
                 row-gap: 8px;
                 align-items: center;
@@ -2137,14 +2136,6 @@
             body:not(.pip) #mainContainer:not(.expanded) .settings {
                 grid-area: set;
                 margin-top: 0;
-            }
-
-            body:not(.pip) #mainContainer:not(.expanded) .rec-history {
-                grid-area: hist;
-                justify-self: stretch;
-                max-width: none;
-                margin-top: 10px;
-                font-size: 13px;
             }
 
             body:not(.pip) #mainContainer:not(.expanded) .rec-title,
@@ -2239,93 +2230,9 @@
             color: #c92a2a;
         }
 
-        .rec-history {
-            width: 100%;
-            max-width: 420px;
-            text-align: left;
-            font-size: 12px;
-            color: #475569;
-        }
-
-        .rec-history[hidden] {
-            display: none;
-        }
-
-        .rec-history-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 4px;
-            font-weight: 700;
-            color: #334155;
-        }
-
-        .rec-history-clear {
-            border: none;
-            background: none;
-            color: #94a3b8;
-            font-size: 11px;
-            cursor: pointer;
-            padding: 0;
-        }
-
-        .rec-history-clear:hover {
-            color: #c92a2a;
-            text-decoration: underline;
-        }
-
-        .rec-history-list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
-        .rec-history-list li {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr) auto auto;
-            gap: 10px;
-            align-items: center;
-            padding: 5px 10px;
-            border-top: 1px solid #e2e8f0;
-        }
-
-        .rec-history-list li:first-child {
-            border-top: none;
-        }
-
-        .rec-history-list .h-date {
-            color: #64748b;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .rec-history-list .h-title {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            color: #1e293b;
-            font-weight: 600;
-        }
-
-        .rec-history-list .h-len,
-        .rec-history-list .h-size {
-            color: #475569;
-            font-variant-numeric: tabular-nums;
-            text-align: right;
-        }
-
         /* 小さいウインドウ・前面表示ウインドウでは、場所がないため出さない */
         @media (max-width: 479px), (max-height: 420px) {
             .idle-extras {
-                display: none !important;
-            }
-        }
-
-        /* 高さが足りないウインドウでは、録画の履歴は出さない（マイクテストは出す） */
-        @media (max-height: 599px) {
-            .rec-history {
                 display: none !important;
             }
         }
@@ -2472,26 +2379,6 @@
 
         html.theme-dark .mic-test-hint.warn {
             color: #ff8787;
-        }
-
-        html.theme-dark .rec-history,
-        html.theme-dark .rec-history-list .h-len,
-        html.theme-dark .rec-history-list .h-size {
-            color: #cbd5e1;
-        }
-
-        html.theme-dark .rec-history-head,
-        html.theme-dark .rec-history-list .h-title {
-            color: #f1f5f9;
-        }
-
-        html.theme-dark .rec-history-list .h-date {
-            color: #94a3b8;
-        }
-
-        html.theme-dark .rec-history-list,
-        html.theme-dark .rec-history-list li {
-            border-color: #334155;
         }
 
         /* 保存中・復元・タイトル入力などの画面 */
@@ -2662,13 +2549,6 @@
                     <button type="button" class="mic-test-btn" id="micTestButton" title="録画を始める前に、マイクが音を拾えているか確かめます">🎤 マイクテスト</button>
                     <canvas class="mic-test-meter" id="micTestCanvas" hidden></canvas>
                     <span class="mic-test-hint" id="micTestHint"></span>
-                </div>
-                <div class="rec-history" id="recHistory" hidden>
-                    <div class="rec-history-head">
-                        <span>最近の録画</span>
-                        <button type="button" class="rec-history-clear" id="recHistoryClear">履歴を消す</button>
-                    </div>
-                    <ul class="rec-history-list" id="recHistoryList"></ul>
                 </div>
             </div>
             <div class="rec-meta">
@@ -2858,36 +2738,55 @@
         darkSchemeQuery.addEventListener('change', applyColorTheme);
 
         // 待機画面・ダイアログの拡大率：ウインドウに収まる範囲でできるだけ大きくする
-        // （小さいウインドウ・前面表示は等倍。待機画面の縦は画面の90%、横は92%まで）
+        // （小さいウインドウ・前面表示は等倍。待機画面の縦は画面の55%、横は60%まで）
         let idleZoom = 1, dialogZoom = 1;
+
+        // 拡大前（等倍）の待機画面の大きさ。今の拡大率に関係なく毎回同じ値になるよう、
+        // いったん等倍にして測り、すぐ元に戻す（同じ処理の中なので画面には出ない）
+        function measureIdleNaturalSize() {
+            const st = document.documentElement.style;
+            const prev = st.getPropertyValue('--idle-zoom');
+            st.setProperty('--idle-zoom', '1');
+            const r = mainContainer.getBoundingClientRect();
+            const size = { w: r.width, h: Math.max(r.height, mainContainer.scrollHeight) };
+            if (prev) st.setProperty('--idle-zoom', prev);
+            else st.removeProperty('--idle-zoom');
+            return size;
+        }
+
         function updateIdleZoom() {
             const vw = window.innerWidth, vh = window.innerHeight;
             let z = idleZoom;
             if (vw < 480 || vh < 421) {
                 z = 1;
             } else if (!mainContainer.classList.contains('expanded') && mainContainer.ownerDocument === document) {
-                // 実際に効いている拡大率で割って、拡大前の大きさを求める
-                const r = mainContainer.getBoundingClientRect();
-                const cz = parseFloat(getComputedStyle(mainContainer).zoom) || 1;
-                const natW = r.width / cz;
-                const natH = Math.max(r.height / cz, mainContainer.scrollHeight);
-                if (natW > 0 && natH > 0) z = Math.min(vh * 0.9 / natH, vw * 0.92 / natW);
+                const nat = measureIdleNaturalSize();
+                if (nat.w > 0 && nat.h > 0) z = Math.min(vh * 0.55 / nat.h, vw * 0.6 / nat.w);
             }
             z = Math.max(1, Math.floor(z * 50) / 50);
-            const dz = Math.max(1, Math.floor(Math.min(z, vh * 0.85 / 470, vw * 0.9 / 480) * 50) / 50);
-            // 小さな差では変えない（計算の誤差で行ったり来たりしないように）
-            if (Math.abs(z - idleZoom) >= Math.max(0.03, idleZoom * 0.015)) {
+            const dz = Math.max(1, Math.floor(Math.min(z * 0.75, vh * 0.7 / 470, vw * 0.9 / 480) * 50) / 50);
+            if (z !== idleZoom) {
                 idleZoom = z;
                 document.documentElement.style.setProperty('--idle-zoom', String(z));
             }
-            if (Math.abs(dz - dialogZoom) >= 0.02) {
+            if (dz !== dialogZoom) {
                 dialogZoom = dz;
                 document.documentElement.style.setProperty('--dialog-zoom', String(dz));
             }
         }
-        window.addEventListener('resize', updateIdleZoom);
-        // 履歴の表示・マイクテストなどで待機画面の高さが変わったときも計算し直す
-        new ResizeObserver(() => updateIdleZoom()).observe(mainContainer);
+
+        // ウインドウの移動（別のモニターへ）・大きさの変更などで続けて呼ばれても、1コマに1回だけ計算する
+        let idleZoomFrame = 0;
+        function scheduleIdleZoom() {
+            if (idleZoomFrame) return;
+            idleZoomFrame = requestAnimationFrame(() => {
+                idleZoomFrame = 0;
+                updateIdleZoom();
+            });
+        }
+        window.addEventListener('resize', scheduleIdleZoom);
+        // マイクテストなどで待機画面の大きさが変わったときも計算し直す
+        new ResizeObserver(scheduleIdleZoom).observe(mainContainer);
         updateIdleZoom();
         applyColorTheme();
 
@@ -3017,74 +2916,8 @@
         });
         micDeviceSelect.addEventListener('change', () => stopMicTest());
 
-        // ===== 録画の履歴（待機中に最近の録画を表示） =====
-        const REC_HISTORY_KEY = 'recordingHistory';
-        const REC_HISTORY_MAX = 5;
-        const recHistoryEl = document.getElementById('recHistory');
-        const recHistoryList = document.getElementById('recHistoryList');
-
-        function loadRecHistory() {
-            try {
-                const list = JSON.parse(localStorage.getItem(REC_HISTORY_KEY) || '[]');
-                return Array.isArray(list) ? list.filter(h => h && typeof h === 'object') : [];
-            } catch (e) {
-                return [];
-            }
-        }
-
-        // entry: { title, fileName, startedAt, durationSec, sizeBytes, recovered }
-        function addRecHistory(entry) {
-            const list = [entry, ...loadRecHistory()].slice(0, REC_HISTORY_MAX);
-            try { localStorage.setItem(REC_HISTORY_KEY, JSON.stringify(list)); } catch (e) { console.warn(e); }
-            renderRecHistory();
-        }
-
-        function formatDuration(sec) {
-            if (!(sec > 0)) return '—';
-            const s = Math.round(sec);
-            const h = Math.floor(s / 3600);
-            const m = Math.floor(s % 3600 / 60);
-            const ss = String(s % 60).padStart(2, '0');
-            return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-        }
-
-        function formatSize(bytes) {
-            if (!(bytes > 0)) return '—';
-            const mb = bytes / (1024 * 1024);
-            return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`;
-        }
-
-        function renderRecHistory() {
-            const list = loadRecHistory();
-            recHistoryEl.hidden = list.length === 0;
-            recHistoryList.replaceChildren(...list.map(h => {
-                const doc = recHistoryList.ownerDocument;
-                const li = doc.createElement('li');
-                const d = new Date(h.startedAt || 0);
-                const date = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-                const name = (h.title || (h.fileName || '').replace(/\.[^.]+$/, '') || '（タイトルなし）') + (h.recovered ? '（復元）' : '');
-                const cells = [['h-date', date], ['h-title', name], ['h-len', formatDuration(h.durationSec)], ['h-size', formatSize(h.sizeBytes)]];
-                for (const [cls, text] of cells) {
-                    const span = doc.createElement('span');
-                    span.className = cls;
-                    span.textContent = text;
-                    li.appendChild(span);
-                }
-                li.title = h.fileName || '';
-                return li;
-            }));
-        }
-
-        document.getElementById('recHistoryClear').addEventListener('click', () => {
-            if (!confirm('録画の履歴を消します（録画ファイルは消えません）。よろしいですか？')) return;
-            try { localStorage.removeItem(REC_HISTORY_KEY); } catch (e) { console.warn(e); }
-            renderRecHistory();
-        });
-
-        renderRecHistory();
-
-        // 停止した時点の録画時間（秒）。一時停止中に停止した場合は一時停止した時点まで
-        let lastElapsedSec = 0;
+        // 以前の「最近の録画」機能で保存していたデータを消す（機能は削除済み）
+        try { localStorage.removeItem('recordingHistory'); } catch (e) { }
 
         // 保存中モーダル関連
         const savingModalOverlay = document.getElementById('savingModalOverlay');
@@ -3392,12 +3225,10 @@
                 });
                 recoveryDesc.textContent = '復元したファイルを書き込み中です。完了までこのタブを閉じないでください...';
                 const chunks = await getAllChunks();
-                let recoveredSeconds = 0;
                 if (ext === 'mp4' && chunks.length > 0) {
                     // 通常の保存と同じく、タイトルと長さを書き込む
                     const { blob: first, header } = await prepareMp4FirstChunk(chunks[0], await getMeta('title'));
                     const seconds = await mp4DurationFromLastChunk(header, chunks[chunks.length - 1]);
-                    recoveredSeconds = seconds || 0;
                     if (header && seconds) {
                         const bytes = new Uint8Array(await first.arrayBuffer());
                         for (const p of mp4DurationPatches(header, seconds)) bytes.set(p.data, p.position);
@@ -3410,14 +3241,6 @@
                 const writable = await handle.createWritable();
                 await writable.write(blob);
                 await writable.close();
-                addRecHistory({
-                    title: await getMeta('title') || '',
-                    fileName: handle.name,
-                    startedAt: pendingRecovery.startedAt || Date.now(),
-                    durationSec: recoveredSeconds || 0,
-                    sizeBytes: blob.size,
-                    recovered: true
-                });
                 await clearDB();
                 pendingRecovery = null;
                 recoveryTitle.textContent = '✅ 復元して保存しました';
@@ -3685,10 +3508,6 @@
         }
 
         function stopRecording() {
-            if (isRecording && recordingStartTime) {
-                const endMs = isPaused && pauseStartTime ? pauseStartTime : Date.now();
-                lastElapsedSec = Math.max(0, (endMs - recordingStartTime - totalPausedTime) / 1000);
-            }
             isRecording = false;
             releaseWakeLock();
             setPausedBodyClass(false);
@@ -4990,15 +4809,8 @@
                                 statusText.textContent = "ファイルを保存中...";
                                 showSavingModal(totalRecordedBytes);
                                 await writeQueue;
-                                const mp4Seconds = await writeMp4Duration();
+                                await writeMp4Duration();
                                 await writableStream.close();
-                                addRecHistory({
-                                    title: recordingTitle,
-                                    fileName: fileHandle ? fileHandle.name : '',
-                                    startedAt: recordingStartTime ? recordingStartTime.getTime() : Date.now(),
-                                    durationSec: mp4Seconds || lastElapsedSec,
-                                    sizeBytes: totalRecordedBytes
-                                });
                                 statusText.textContent = errorLabel
                                     ? `⚠️ エンコードエラーのため録画を終了しました (${errorLabel})`
                                     : "✅ 録画が保存されました";
