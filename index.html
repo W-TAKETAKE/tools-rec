@@ -42,14 +42,29 @@
             backdrop-filter: blur(10px);
             padding: 20px;
             box-sizing: border-box;
-            transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
             overflow-y: auto;
             position: relative;
         }
 
         .container.expanded {
-            max-height: 97vh;
+            width: 97vw;
+            height: 95vh;
+            max-height: 98vh;
             max-width: none;
+            padding: clamp(8px, 1.5vh, 16px) clamp(10px, 2vw, 20px);
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(8px, 1.5vw, 20px);
+            overflow: hidden;
+        }
+
+        /* 録画中は不要な設定セレクトボックスとバージョンを非表示にして小ウィンドウでも見やすくする */
+        .container.expanded .version,
+        .container.expanded .format-select-wrapper {
+            display: none !important;
         }
 
         .controls-panel {
@@ -66,123 +81,181 @@
             width: 100%;
         }
 
-        @media (min-width: 680px) {
+        .container.expanded .controls-panel {
+            flex: 1 1 0;
+            width: 50%;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(4px, 1vh, 10px);
+        }
+
+        .container.expanded .preview-panel {
+            flex: 1 1 0;
+            width: 50%;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: clamp(6px, 1.2vh, 12px);
+            overflow: hidden;
+        }
+
+        .container.expanded .preview-wrapper {
+            flex: 1 1 0;
+            width: 100%;
+            min-height: 0;
+            max-height: none;
+            margin-bottom: 0;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .container.expanded .preview-wrapper.active {
+            display: flex;
+        }
+
+        .container.expanded .visualizer-container {
+            flex: 1 1 0;
+            width: 100%;
+            min-height: 0;
+            max-height: none;
+            margin-top: 0;
+            gap: 8px;
+            display: flex;
+        }
+
+        .container.expanded .visualizer-container.hidden {
+            display: none !important;
+        }
+
+        .container.expanded #previewVideo {
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .container.expanded .visualizer-box {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 0;
+            padding: 3px 5px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        .container.expanded .visualizer-label {
+            font-size: clamp(9px, 1vw, 12px);
+            margin-bottom: 2px;
+            flex-shrink: 0;
+        }
+
+        .container.expanded canvas {
+            flex: 1 1 0;
+            min-height: 0;
+            width: 100%;
+            height: 100% !important;
+            max-height: none !important;
+            display: block;
+        }
+
+        .container.expanded .controls-panel .record-controls {
+            gap: clamp(8px, 1.2vw, 16px);
+            margin-bottom: 2px;
+        }
+
+        .container.expanded .controls-panel .record-button {
+            width: clamp(52px, 7vw, 100px);
+            height: clamp(52px, 7vw, 100px);
+            min-width: 50px;
+            min-height: 50px;
+            border-width: clamp(3px, 0.4vw, 6px);
+        }
+
+        .container.expanded .controls-panel .record-button.recording::after {
+            width: clamp(66px, 9vw, 126px);
+            height: clamp(66px, 9vw, 126px);
+        }
+
+        .container.expanded .controls-panel .pause-button {
+            width: clamp(32px, 4.5vw, 60px);
+            height: clamp(32px, 4.5vw, 60px);
+            min-width: 30px;
+            min-height: 30px;
+            border-width: clamp(2px, 0.3vw, 4px);
+        }
+
+        .container.expanded .controls-panel .icon {
+            font-size: clamp(22px, 3vw, 42px);
+        }
+
+        .container.expanded .controls-panel .record-button.recording .icon {
+            font-size: clamp(16px, 2.4vw, 32px);
+        }
+
+        .container.expanded .controls-panel .pause-button .icon {
+            font-size: clamp(12px, 1.8vw, 22px);
+        }
+
+        .container.expanded .controls-panel .status {
+            font-size: clamp(10px, 1vw, 14px);
+            gap: 4px;
+            margin-bottom: 0;
+            min-height: 14px;
+        }
+
+        .container.expanded .controls-panel .status-dot {
+            width: clamp(6px, 0.6vw, 10px);
+            height: clamp(6px, 0.6vw, 10px);
+        }
+
+        .container.expanded .controls-panel .timer {
+            font-size: clamp(15px, 2.2vw, 28px);
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        .container.expanded .controls-panel .file-size {
+            font-size: clamp(11px, 1.3vw, 16px);
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        /* 縦長極小ウィンドウ用のレスポンシブフォールバック */
+        @media (max-width: 420px) and (max-aspect-ratio: 1/1) {
             .container.expanded {
-                width: 97vw;
-                height: 92vh;
-                flex-direction: row;
-                align-items: center;
-                gap: 24px;
+                flex-direction: column;
+                gap: 6px;
             }
 
             .container.expanded .controls-panel {
-                flex: 1 1 0;
-                min-width: 0;
+                width: 100%;
+                height: auto;
+                flex: 0 0 auto;
+                flex-direction: row;
+                flex-wrap: wrap;
                 justify-content: center;
+                gap: 8px;
             }
 
             .container.expanded .preview-panel {
-                flex: 1 1 0;
-                min-width: 0;
-                height: 100%;
-                justify-content: center;
-                gap: 16px;
-            }
-
-            .container.expanded .preview-wrapper {
-                flex: 1 1 0;
                 width: 100%;
-                min-height: 0;
-                max-height: none;
-                margin-bottom: 0;
-            }
-
-            .container.expanded #previewVideo {
-                max-height: none;
-            }
-
-            .container.expanded .visualizer-container {
                 flex: 1 1 0;
                 min-height: 0;
-                margin-top: 0;
-                align-items: stretch;
-            }
-
-            .container.expanded .visualizer-box {
-                height: 100%;
-            }
-
-            .container.expanded canvas {
-                flex: 1;
-                min-height: 0;
-                width: 100%;
-                height: 100%;
-                max-height: none;
-            }
-
-            .container.expanded .controls-panel .record-controls {
-                gap: clamp(16px, 1.6vw, 32px);
-                margin-bottom: clamp(10px, 1vw, 24px);
-            }
-
-            .container.expanded .controls-panel .record-button {
-                width: clamp(80px, 7vw, 170px);
-                height: clamp(80px, 7vw, 170px);
-                border-width: clamp(5px, 0.5vw, 10px);
-            }
-
-            .container.expanded .controls-panel .record-button.recording::after {
-                width: clamp(100px, 8.75vw, 212px);
-                height: clamp(100px, 8.75vw, 212px);
-            }
-
-            .container.expanded .controls-panel .pause-button {
-                width: clamp(46px, 4vw, 100px);
-                height: clamp(46px, 4vw, 100px);
-                border-width: clamp(3px, 0.3vw, 6px);
-            }
-
-            .container.expanded .controls-panel .icon {
-                font-size: clamp(36px, 3.2vw, 70px);
-            }
-
-            .container.expanded .controls-panel .record-button.recording .icon {
-                font-size: clamp(26px, 2.4vw, 50px);
-            }
-
-            .container.expanded .controls-panel .pause-button .icon {
-                font-size: clamp(18px, 1.6vw, 36px);
-            }
-
-            .container.expanded .controls-panel .status {
-                font-size: clamp(13px, 1.2vw, 22px);
-                gap: clamp(8px, 0.7vw, 16px);
-                margin-bottom: clamp(5px, 0.5vw, 14px);
-            }
-
-            .container.expanded .controls-panel .status-dot {
-                width: clamp(8px, 0.7vw, 16px);
-                height: clamp(8px, 0.7vw, 16px);
-            }
-
-            .container.expanded .controls-panel .format-select-wrapper {
-                font-size: clamp(12px, 1.1vw, 20px);
-                gap: clamp(8px, 0.8vw, 16px);
-                margin-bottom: clamp(8px, 0.8vw, 18px);
-            }
-
-            .container.expanded .controls-panel .format-select-wrapper select {
-                font-size: clamp(12px, 1.1vw, 20px);
-                padding: clamp(4px, 0.4vw, 10px) clamp(10px, 1vw, 20px);
-                border-radius: clamp(8px, 0.6vw, 14px);
-            }
-
-            .container.expanded .controls-panel .timer {
-                font-size: clamp(18px, 2vw, 40px);
-            }
-
-            .container.expanded .controls-panel .file-size {
-                font-size: clamp(14px, 1.5vw, 28px);
             }
         }
 
@@ -216,14 +289,14 @@
             align-items: center;
             justify-content: center;
             gap: 16px;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
 
         .record-button {
-            width: 80px;
-            height: 80px;
-            min-width: 80px;
-            min-height: 80px;
+            width: clamp(60px, 11vh, 80px);
+            height: clamp(60px, 11vh, 80px);
+            min-width: 56px;
+            min-height: 56px;
             border-radius: 20px;
             border: 5px solid #95a5a6;
             background: linear-gradient(135deg, #bdc3c7, #95a5a6);
@@ -392,21 +465,21 @@
         .version {
             font-size: 11px;
             color: #868e96;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
         }
 
         .format-select-wrapper {
             display: flex;
             align-items: center;
             gap: 8px;
-            margin-bottom: 8px;
+            margin-bottom: 4px;
             font-size: 12px;
             color: #495057;
             font-weight: 500;
         }
 
         .format-select-wrapper label {
-            width: 5em;
+            width: 5.5em;
             flex-shrink: 0;
             text-align: left;
         }
@@ -588,6 +661,139 @@
             border: 1px solid #333;
         }
 
+        /* プレビュー省電力トグル */
+        .preview-toggle-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 14px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .preview-toggle-btn:hover {
+            background: rgba(0, 0, 0, 0.9);
+            border-color: rgba(255, 255, 255, 0.8);
+            transform: scale(1.03);
+        }
+
+        .preview-eco-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #181c24;
+            color: #2ed573;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            z-index: 5;
+            user-select: none;
+        }
+
+        /* 保存中モーダルオーバーレイ */
+        .saving-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(8px);
+            z-index: 99999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: all;
+        }
+
+        .saving-modal-overlay.active {
+            opacity: 1;
+        }
+
+        .saving-modal-card {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 32px 36px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .saving-spinner {
+            width: 52px;
+            height: 52px;
+            border: 5px solid #e2e8f0;
+            border-top: 5px solid #ff4757;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .saving-icon {
+            font-size: 52px;
+            margin-bottom: 16px;
+            line-height: 1;
+        }
+
+        .saving-modal-title {
+            margin: 0 0 12px 0;
+            font-size: 20px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .saving-modal-desc {
+            margin: 0 0 16px 0;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #475569;
+        }
+
+        .saving-modal-info {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            color: #334155;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 6px 16px;
+            border-radius: 20px;
+        }
+
     </style>
 </head>
 
@@ -606,7 +812,7 @@
                 <span class="status-dot" id="statusDot"></span>
                 <span id="statusText">クリックして録画開始</span>
             </div>
-            <div class="version">Version 2026.9.18</div>
+            <div class="version">Version 2026.11.18</div>
             <div class="format-select-wrapper">
                 <label for="formatSelect">保存形式:</label>
                 <select id="formatSelect">
@@ -623,6 +829,22 @@
                 </select>
             </div>
             <div class="format-select-wrapper">
+                <label for="resolutionSelect">解像度:</label>
+                <select id="resolutionSelect">
+                    <option value="original" selected="">元サイズ</option>
+                    <option value="1080p">フルHD</option>
+                    <option value="720p">HD</option>
+                </select>
+            </div>
+            <div class="format-select-wrapper">
+                <label for="fpsSelect">フレーム率:</label>
+                <select id="fpsSelect">
+                    <option value="30" selected="">30fps</option>
+                    <option value="15">15fps</option>
+                    <option value="5">5fps</option>
+                </select>
+            </div>
+            <div class="format-select-wrapper">
                 <label for="micDeviceSelect">マイク:</label>
                 <select id="micDeviceSelect">
                     <option value="on">🎤あり</option>
@@ -636,6 +858,13 @@
             <div class="preview-wrapper" id="previewWrapper">
                 <video id="previewVideo" autoplay="" muted="" playsinline=""></video>
                 <div class="pause-overlay" id="pauseOverlay">⏸ 録画一時停止中 (クリックで再開)</div>
+                <div class="preview-eco-overlay" id="previewEcoOverlay" style="display: none;">
+                    <span>🌱 プレビュー停止中 (CPU省電力モード)</span>
+                    <small style="font-size: 11px; opacity: 0.8; margin-top: 4px;">※録画はバックグラウンドで継続中 (クリックで再開)</small>
+                </div>
+                <button type="button" class="preview-toggle-btn" id="previewToggleBtn" title="プレビューを非表示にしてCPU負荷を軽減">
+                    👁️ プレビュー表示中
+                </button>
             </div>
             <div class="visualizer-container hidden" id="visualizerContainer">
                 <div class="visualizer-box" id="micBox" role="button" tabindex="0" aria-label="マイク音声 🎤">
@@ -650,10 +879,28 @@
         </div>
     </div>
 
+    <!-- 保存中モーダルオーバーレイ -->
+    <div class="saving-modal-overlay" id="savingModalOverlay" style="display: none;">
+        <div class="saving-modal-card">
+            <div class="saving-spinner" id="savingSpinner"></div>
+            <div class="saving-icon" id="savingIcon" style="display: none;">✅</div>
+            <h2 class="saving-modal-title" id="savingModalTitle">録画ファイルを保存中...</h2>
+            <p class="saving-modal-desc" id="savingModalDesc">
+                長時間録画の場合、保存処理に数十秒かかることがあります。<br>
+                <strong style="color: #ff4757; font-size: 1.05em;">⚠️ 保存完了まで、このタブやブラウザを絶対に閉じないでください。</strong>
+            </p>
+            <div class="saving-modal-info" id="savingModalInfo">保存データ量: 0 MB</div>
+        </div>
+    </div>
+
     <script>
         let mediaRecorder, displayStream, micStream, audioDestination, recordingStartTime, timerInterval;
         let isRecording = false;
         let isPaused = false;
+        let isSaving = false;
+        let isPreviewEcoMode = false;
+        let lastVisualizerDrawTime = 0;
+        const VISUALIZER_INTERVAL_MS = 1000 / 25; // 25fpsに間引きしてCPU負荷軽減
         let pauseStartTime = 0;
         let totalPausedTime = 0;
         let fileHandle, writableStream;
@@ -688,6 +935,8 @@
         const visualizerContainer = document.getElementById('visualizerContainer');
         const previewWrapper = document.getElementById('previewWrapper');
         const previewVideo = document.getElementById('previewVideo');
+        const previewEcoOverlay = document.getElementById('previewEcoOverlay');
+        const previewToggleBtn = document.getElementById('previewToggleBtn');
         const micCanvas = document.getElementById('micVisualizer');
         const sysCanvas = document.getElementById('sysVisualizer');
         const micBox = document.getElementById('micBox');
@@ -696,9 +945,19 @@
         const sysLabel = document.getElementById('sysLabel');
         const formatSelect = document.getElementById('formatSelect');
         const qualitySelect = document.getElementById('qualitySelect');
+        const resolutionSelect = document.getElementById('resolutionSelect');
+        const fpsSelect = document.getElementById('fpsSelect');
         const micDeviceSelect = document.getElementById('micDeviceSelect');
         const micCtx = micCanvas.getContext('2d');
         const sysCtx = sysCanvas.getContext('2d');
+
+        // 保存中モーダル関連
+        const savingModalOverlay = document.getElementById('savingModalOverlay');
+        const savingSpinner = document.getElementById('savingSpinner');
+        const savingIcon = document.getElementById('savingIcon');
+        const savingModalTitle = document.getElementById('savingModalTitle');
+        const savingModalDesc = document.getElementById('savingModalDesc');
+        const savingModalInfo = document.getElementById('savingModalInfo');
 
         function initDB() {
             return new Promise((resolve) => {
@@ -769,6 +1028,14 @@
             localStorage.setItem('preferredQuality', qualitySelect.value);
         });
 
+        resolutionSelect.addEventListener('change', () => {
+            localStorage.setItem('preferredResolution', resolutionSelect.value);
+        });
+
+        fpsSelect.addEventListener('change', () => {
+            localStorage.setItem('preferredFps', fpsSelect.value);
+        });
+
         micDeviceSelect.addEventListener('change', () => {
             localStorage.setItem('preferredMicMode', micDeviceSelect.value);
         });
@@ -814,6 +1081,8 @@
                 recordButton.disabled = true;
                 formatSelect.disabled = true;
                 qualitySelect.disabled = true;
+                resolutionSelect.disabled = true;
+                fpsSelect.disabled = true;
                 micDeviceSelect.disabled = true;
                 statusText.classList.add('unsupported');
                 if (!support.mediaRecorder || !support.getDisplayMedia) {
@@ -833,6 +1102,14 @@
 
             const savedQuality = localStorage.getItem('preferredQuality') || 'standard';
             qualitySelect.value = savedQuality;
+
+            const validResolutions = ['original', '1080p', '720p'];
+            const savedResolution = localStorage.getItem('preferredResolution');
+            resolutionSelect.value = validResolutions.includes(savedResolution) ? savedResolution : 'original';
+
+            const validFps = ['30', '15', '5'];
+            const savedFps = localStorage.getItem('preferredFps');
+            fpsSelect.value = validFps.includes(savedFps) ? savedFps : '30';
 
             const savedMicMode = localStorage.getItem('preferredMicMode') || 'on';
             micDeviceSelect.value = savedMicMode;
@@ -862,11 +1139,83 @@
             }
         };
 
+        // 録画中だけでなく、ファイル書き込み中（isSaving）もタブクローズをブロックする
         window.addEventListener('beforeunload', (e) => {
-            if (isRecording) {
+            if (isRecording || isSaving) {
                 e.preventDefault();
                 e.returnValue = '';
             }
+        });
+
+        // 保存中モーダル表示制御
+        function showSavingModal(fileSizeBytes) {
+            isSaving = true;
+            savingModalOverlay.style.display = 'flex';
+            requestAnimationFrame(() => savingModalOverlay.classList.add('active'));
+            savingSpinner.style.display = 'block';
+            savingIcon.style.display = 'none';
+            savingModalTitle.textContent = '録画ファイルを保存中...';
+            savingModalDesc.innerHTML = '長時間録画の場合、保存処理に数十秒かかることがあります。<br><strong style="color: #ff4757; font-size: 1.05em;">⚠️ 保存完了まで、このタブやブラウザを絶対に閉じないでください。</strong>';
+            const mb = (fileSizeBytes / (1024 * 1024)).toFixed(1);
+            savingModalInfo.textContent = `保存データ量: ${mb} MB`;
+        }
+
+        function hideSavingModal(isSuccess, message) {
+            if (isSuccess) {
+                savingSpinner.style.display = 'none';
+                savingIcon.style.display = 'block';
+                savingIcon.textContent = '✅';
+                savingModalTitle.textContent = '保存が完了しました！';
+                savingModalDesc.innerHTML = '<span style="color: #2ed573; font-weight: bold;">ファイルが正常に出力されました。</span><br>このタブを閉じても安全です。';
+                setTimeout(() => {
+                    savingModalOverlay.classList.remove('active');
+                    setTimeout(() => {
+                        savingModalOverlay.style.display = 'none';
+                        isSaving = false;
+                    }, 300);
+                }, 1500);
+            } else {
+                savingSpinner.style.display = 'none';
+                savingIcon.style.display = 'block';
+                savingIcon.textContent = '⚠️';
+                savingModalTitle.textContent = '保存エラー';
+                savingModalDesc.innerHTML = `<span style="color: #ff4757;">${message || '保存中にエラーが発生しました'}</span>`;
+                setTimeout(() => {
+                    savingModalOverlay.classList.remove('active');
+                    setTimeout(() => {
+                        savingModalOverlay.style.display = 'none';
+                        isSaving = false;
+                    }, 300);
+                }, 3000);
+            }
+        }
+
+        // プレビュー省電力モード（4Kデコード・レンダリング負荷を一時的にゼロにする）
+        function setPreviewEcoMode(enabled) {
+            isPreviewEcoMode = enabled;
+            if (enabled) {
+                previewVideo.style.display = 'none';
+                try { previewVideo.pause(); } catch (e) {}
+                previewEcoOverlay.style.display = 'flex';
+                previewToggleBtn.textContent = '🌱 省電力中 (クリックで表示)';
+                previewToggleBtn.title = 'プレビューを再開します';
+            } else {
+                previewVideo.style.display = 'block';
+                try { previewVideo.play().catch(() => {}); } catch (e) {}
+                previewEcoOverlay.style.display = 'none';
+                previewToggleBtn.textContent = '👁️ プレビュー表示中';
+                previewToggleBtn.title = 'プレビューを非表示にしてCPU負荷を軽減';
+            }
+        }
+
+        previewToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPreviewEcoMode(!isPreviewEcoMode);
+        });
+
+        previewEcoOverlay.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPreviewEcoMode(false);
         });
 
         function updateTimer() {
@@ -949,7 +1298,10 @@
             updatePauseButtonUI();
         }
 
-        previewWrapper.addEventListener('click', () => {
+        previewWrapper.addEventListener('click', (e) => {
+            if (e.target.closest('#previewToggleBtn') || e.target.closest('#previewEcoOverlay')) {
+                return;
+            }
             togglePause();
         });
 
@@ -993,6 +1345,8 @@
             updateFileSizeDisplay();
             formatSelect.disabled = true;
             qualitySelect.disabled = true;
+            resolutionSelect.disabled = true;
+            fpsSelect.disabled = true;
             micDeviceSelect.disabled = true;
             setFavicon('DesktopRec_Red.ico');
             document.body.classList.add('recording-active');
@@ -1011,6 +1365,7 @@
             isRecording = false;
             isPaused = false;
             totalPausedTime = 0;
+            setPreviewEcoMode(false);
             previewWrapper.classList.remove('paused');
             isMicMuted = false;
             isSysMuted = false;
@@ -1019,6 +1374,8 @@
             updateMuteUI();
             formatSelect.disabled = false;
             qualitySelect.disabled = false;
+            resolutionSelect.disabled = false;
+            fpsSelect.disabled = false;
             micDeviceSelect.disabled = false;
             document.title = 'R';
             setFavicon('DesktopRec_Blue.ico');
@@ -1102,6 +1459,28 @@
             });
         }
 
+        function isCaptureStartTimeoutError(err) {
+            return !!(err && err.name === 'AbortError' && err.message && /timeout starting video source/i.test(err.message));
+        }
+
+        // Chromeは稀に「共有元は選択できたがキャプチャの初期化に失敗する」
+        // (AbortError: Timeout starting video source)ことがある。これはOS側の
+        // キャプチャ機能の一時的な混雑が原因であることが多く、多くの場合
+        // すぐに再試行すると成功するため、自動で数回だけ再試行する。
+        // 再試行のたびに画面/ウィンドウの選択ダイアログが再度表示される。
+        async function requestDisplayMediaWithRetry(options, retries = 2) {
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    return await navigator.mediaDevices.getDisplayMedia(options);
+                } catch (err) {
+                    if (!isCaptureStartTimeoutError(err) || attempt >= retries) throw err;
+                    console.warn(`getDisplayMedia: capture start timeout, retrying (${attempt + 1}/${retries})`, err);
+                    statusText.textContent = `⚠️ 画面キャプチャの開始に失敗しました。再試行しています... (${attempt + 1}/${retries})`;
+                    await new Promise(r => setTimeout(r, 300));
+                }
+            }
+        }
+
         function drawUnavailableBox(ctx, width, height, label) {
             ctx.fillStyle = '#1a1a1a';
             ctx.fillRect(0, 0, width, height);
@@ -1112,8 +1491,13 @@
             ctx.fillText(label, width / 2, height / 2);
         }
 
-        function drawVisualizers() {
+        function drawVisualizers(timestamp) {
             animationId = requestAnimationFrame(drawVisualizers);
+            if (timestamp && (timestamp - lastVisualizerDrawTime < VISUALIZER_INTERVAL_MS)) {
+                return;
+            }
+            lastVisualizerDrawTime = timestamp || performance.now();
+
             if (micDisabledForSession) {
                 drawUnavailableBox(micCtx, micCanvas.width, micCanvas.height, '🚫 マイクなし');
             } else {
@@ -1244,6 +1628,12 @@
                 case 'NotFoundError':
                     return '❌ 共有可能な画面/マイクが見つかりませんでした';
                 case 'AbortError':
+                    // Chromeの内部エラーで、ユーザーのキャンセルとメッセージが異なる。
+                    // "Timeout starting video source" はキャプチャ開始のタイムアウトで、
+                    // ユーザー操作によるキャンセルではない(原因はOS側のキャプチャ機能の混雑など)。
+                    if (err.message && /timeout starting video source/i.test(err.message)) {
+                        return '❌ 画面キャプチャの開始に失敗しました(Chrome内部エラー)。もう一度お試しください。改善しない場合はPCを再起動してください';
+                    }
                     return '⚠️ 画面共有の選択をキャンセルしました';
                 case 'NotSupportedError':
                     return '❌ お使いのブラウザは対応していません';
@@ -1259,12 +1649,23 @@
         function resolveBitrate(qualityPreset, videoTrack) {
             const settings = videoTrack.getSettings();
             const height = settings.height || 1080;
-            const presets = {
-                high: height > 1080 ? 30_000_000 : 20_000_000,
-                standard: 2_500_000,
-                low: 400_000
-            };
-            return presets[qualityPreset] || presets.standard;
+            const is4K = height > 1440;
+            const is720p = height <= 720;
+
+            if (qualityPreset === 'high') {
+                if (is4K) return 30_000_000;
+                if (is720p) return 6_000_000;
+                return 16_000_000;
+            } else if (qualityPreset === 'low') {
+                if (is4K) return 1_500_000;
+                if (is720p) return 300_000;
+                return 500_000;
+            } else {
+                // standard
+                if (is4K) return 6_000_000;
+                if (is720p) return 1_500_000;
+                return 3_000_000;
+            }
         }
 
         function readLock() {
@@ -1373,6 +1774,8 @@
         function resetSelectsEnabled() {
             formatSelect.disabled = false;
             qualitySelect.disabled = false;
+            resolutionSelect.disabled = false;
+            fpsSelect.disabled = false;
             micDeviceSelect.disabled = false;
         }
 
@@ -1388,6 +1791,8 @@
                     }
                     formatSelect.disabled = true;
                     qualitySelect.disabled = true;
+                    resolutionSelect.disabled = true;
+                    fpsSelect.disabled = true;
                     micDeviceSelect.disabled = true;
 
                     const preferredFormat = formatSelect.value;
@@ -1407,8 +1812,23 @@
                     await setMeta('mimeType', recordingFormat.mimeType);
 
                     statusText.textContent = '共有する画面を選択してください...';
-                    displayStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: { frameRate: 30 },
+                    const selectedResolution = resolutionSelect.value;
+                    const selectedFps = parseInt(fpsSelect.value, 10) || 30;
+
+                    const videoConstraints = {
+                        frameRate: { ideal: selectedFps, max: selectedFps }
+                    };
+
+                    if (selectedResolution === '1080p') {
+                        videoConstraints.width = { max: 1920 };
+                        videoConstraints.height = { max: 1080 };
+                    } else if (selectedResolution === '720p') {
+                        videoConstraints.width = { max: 1280 };
+                        videoConstraints.height = { max: 720 };
+                    }
+
+                    displayStream = await requestDisplayMediaWithRetry({
+                        video: videoConstraints,
                         audio: { channelCount: 2, echoCancellation: false }
                     });
 
@@ -1511,8 +1931,12 @@
                         if (e.data.size > 0) {
                             totalRecordedBytes += e.data.size;
                             updateFileSizeDisplay();
-                            if (writableStream) queueWrite(e.data);
-                            await saveChunk(e.data);
+                            if (writableStream) {
+                                queueWrite(e.data);
+                                // 直接ファイル書き出し時はIndexedDBへの二重保存をスキップ（CPU/メモリ/IO負荷激減）
+                            } else {
+                                await saveChunk(e.data);
+                            }
                         }
                     };
 
@@ -1524,20 +1948,23 @@
                         try {
                             if (writableStream) {
                                 statusText.textContent = "ファイルを保存中...";
+                                showSavingModal(totalRecordedBytes);
                                 await writeQueue;
                                 await writableStream.close();
                                 statusText.textContent = errorLabel
                                     ? `⚠️ エンコードエラーのため録画を終了しました (${errorLabel})`
                                     : "✅ 録画が保存されました";
+                                hideSavingModal(!errorLabel, errorLabel);
                             }
                             clearDB().catch(err => console.error(err));
                         } catch (err) {
                             console.error(err);
                             statusText.textContent = describeError(err);
+                            hideSavingModal(false, describeError(err));
                         } finally {
                             releaseRecordingLock();
                             setTimeout(() => {
-                                if (!isRecording) statusText.textContent = "クリックして録画開始";
+                                if (!isRecording && !isSaving) statusText.textContent = "クリックして録画開始";
                             }, 3000);
                         }
                     }
