@@ -1,0 +1,5177 @@
+<!DOCTYPE html>
+<!-- saved from url=(0039)https://w-taketake.github.io/tools-rec/ -->
+<html lang="ja"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R</title>
+    <link id="faviconLink" rel="icon" type="image/x-icon" href="DesktopRec_Blue.ico">
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #485563 0%, #29323c 100%);
+            transition: background 0.8s ease;
+            box-sizing: border-box;
+        }
+
+        body.recording-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            width: 90vw;
+            max-width: 500px;
+            min-height: 300px;
+            max-height: 95vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            box-sizing: border-box;
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .container.expanded {
+            width: 97vw;
+            height: 95vh;
+            max-height: 98vh;
+            max-width: none;
+            padding: clamp(8px, 1.5vh, 16px) clamp(10px, 2vw, 20px);
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(8px, 1.5vw, 20px);
+            overflow: hidden;
+        }
+
+        /* 録画中は不要な設定セレクトボックスとバージョンを非表示にして小ウィンドウでも見やすくする */
+        .container.expanded .version,
+        .container.expanded .format-select-wrapper {
+            display: none !important;
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .container.expanded .controls-panel {
+            flex: 1 1 0;
+            width: 50%;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(4px, 1vh, 10px);
+        }
+
+        .container.expanded .preview-panel {
+            flex: 1 1 0;
+            width: 50%;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: clamp(6px, 1.2vh, 12px);
+            overflow: hidden;
+        }
+
+        .container.expanded .preview-wrapper {
+            flex: 1 1 0;
+            width: 100%;
+            min-height: 0;
+            max-height: none;
+            margin-bottom: 0;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .container.expanded .preview-wrapper.active {
+            display: flex;
+        }
+
+        .container.expanded .visualizer-container {
+            flex: 1 1 0;
+            width: 100%;
+            min-height: 0;
+            max-height: none;
+            margin-top: 0;
+            gap: 8px;
+            display: flex;
+        }
+
+        .container.expanded .visualizer-container.hidden {
+            display: none !important;
+        }
+
+        .container.expanded #previewVideo {
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .container.expanded .visualizer-box {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 0;
+            padding: 3px 5px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        .container.expanded .visualizer-label {
+            font-size: clamp(9px, 1vw, 12px);
+            margin-bottom: 2px;
+            flex-shrink: 0;
+        }
+
+        .container.expanded canvas {
+            flex: 1 1 0;
+            min-height: 0;
+            width: 100%;
+            height: 100% !important;
+            max-height: none !important;
+            display: block;
+        }
+
+        .container.expanded .controls-panel .record-controls {
+            gap: clamp(8px, 1.2vw, 16px);
+            margin-bottom: 2px;
+        }
+
+        .container.expanded .controls-panel .record-button {
+            width: clamp(52px, 7vw, 100px);
+            height: clamp(52px, 7vw, 100px);
+            min-width: 50px;
+            min-height: 50px;
+            border-width: clamp(3px, 0.4vw, 6px);
+        }
+
+        .container.expanded .controls-panel .record-button.recording::after {
+            width: clamp(66px, 9vw, 126px);
+            height: clamp(66px, 9vw, 126px);
+        }
+
+        .container.expanded .controls-panel .pause-button {
+            width: clamp(32px, 4.5vw, 60px);
+            height: clamp(32px, 4.5vw, 60px);
+            min-width: 30px;
+            min-height: 30px;
+            border-width: clamp(2px, 0.3vw, 4px);
+        }
+
+        .container.expanded .controls-panel .icon {
+            font-size: clamp(22px, 3vw, 42px);
+        }
+
+        .container.expanded .controls-panel .record-button.recording .icon {
+            font-size: clamp(16px, 2.4vw, 32px);
+        }
+
+        .container.expanded .controls-panel .pause-button .icon {
+            font-size: clamp(12px, 1.8vw, 22px);
+        }
+
+        .container.expanded .controls-panel .status {
+            font-size: clamp(10px, 1vw, 14px);
+            gap: 4px;
+            margin-bottom: 0;
+            min-height: 14px;
+        }
+
+        .container.expanded .controls-panel .status-dot {
+            width: clamp(6px, 0.6vw, 10px);
+            height: clamp(6px, 0.6vw, 10px);
+        }
+
+        .container.expanded .controls-panel .timer {
+            font-size: clamp(15px, 2.2vw, 28px);
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        .container.expanded .controls-panel .file-size {
+            font-size: clamp(11px, 1.3vw, 16px);
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        /* 縦長極小ウィンドウ用のレスポンシブフォールバック */
+        @media (max-width: 420px) and (max-aspect-ratio: 1/1) {
+            .container.expanded {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .container.expanded .controls-panel {
+                width: 100%;
+                height: auto;
+                flex: 0 0 auto;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 8px;
+            }
+
+            .container.expanded .preview-panel {
+                width: 100%;
+                flex: 1 1 0;
+                min-height: 0;
+            }
+        }
+
+        .container::before,
+        .container::after {
+            content: '';
+            margin: auto;
+        }
+
+        .container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .container::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .container::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .record-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 8px;
+        }
+
+        .record-button {
+            width: clamp(60px, 11vh, 80px);
+            height: clamp(60px, 11vh, 80px);
+            min-width: 56px;
+            min-height: 56px;
+            border-radius: 20px;
+            border: 5px solid #95a5a6;
+            background: linear-gradient(135deg, #bdc3c7, #95a5a6);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            box-shadow: 0 8px 25px rgba(149, 165, 166, 0.4);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .pause-button {
+            width: 46px;
+            height: 46px;
+            min-width: 46px;
+            min-height: 46px;
+            border-radius: 50%;
+            border: 3px solid #667eea;
+            background: linear-gradient(135deg, #7c8ff0, #667eea);
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(102, 126, 234, 0.4);
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .pause-button:hover {
+            transform: scale(1.08);
+        }
+
+        .pause-button.active {
+            display: flex;
+        }
+
+        .pause-button .icon {
+            font-size: 18px;
+            color: white;
+        }
+
+        .record-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 35px rgba(149, 165, 166, 0.6);
+        }
+
+        .record-button:active {
+            transform: scale(0.95);
+        }
+
+        .record-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+            filter: grayscale(60%);
+        }
+
+        .record-button:disabled:hover,
+        .record-button:disabled:active {
+            transform: none;
+            box-shadow: 0 8px 25px rgba(149, 165, 166, 0.4);
+        }
+
+        .status.unsupported {
+            color: #c92a2a;
+            font-weight: 700;
+        }
+
+        .record-button.recording {
+            border-radius: 50%;
+            border-color: #ff4757;
+            background: linear-gradient(135deg, #ff3742, #c92a2a);
+            box-shadow: 0 8px 25px rgba(255, 71, 87, 0.4);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .record-button.recording.warning {
+            background: linear-gradient(135deg, #ffd93d, #f9ca24);
+            border-color: #f39c12;
+        }
+
+        .record-button.recording::after {
+            content: '';
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border: 3px solid rgba(255, 71, 87, 0.3);
+            border-radius: 50%;
+            animation: ripple 2s ease-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(0.8);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.4);
+                opacity: 0;
+            }
+        }
+
+        .icon {
+            font-size: 36px;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .record-button.recording .icon {
+            font-size: 26px;
+        }
+
+        .status {
+            color: #495057;
+            font-size: 13px;
+            font-weight: 500;
+            min-height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            display: none;
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        .status-dot.recording {
+            display: block;
+            background: #dc3545;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .version {
+            font-size: 11px;
+            color: #868e96;
+            margin-bottom: 10px;
+        }
+
+        .format-select-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+            font-size: 12px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .format-select-wrapper label {
+            width: 5.5em;
+            flex-shrink: 0;
+            text-align: left;
+        }
+
+        .format-select-wrapper select {
+            padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            background-color: #ffffff;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .format-select-wrapper select:hover {
+            border-color: #95a5a6;
+        }
+
+        .format-select-wrapper select:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .container.expanded .version {
+            display: none;
+        }
+
+        .timer {
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            font-weight: bold;
+            color: #dc3545;
+            margin-top: 2px;
+            display: none;
+            margin-bottom: 2px;
+        }
+
+        .timer.active {
+            display: block;
+        }
+
+        .file-size {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            color: #6c757d;
+            margin-top: 2px;
+            display: none;
+            margin-bottom: 8px;
+        }
+
+        .file-size.active {
+            display: block;
+        }
+
+        .preview-wrapper {
+            position: relative;
+            width: 100%;
+            max-height: 30vh;
+            margin-bottom: 10px;
+            display: none;
+            cursor: pointer;
+            border-radius: 8px;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .preview-wrapper.active {
+            display: block;
+        }
+
+        #previewVideo {
+            width: 100%;
+            height: 100%;
+            max-height: 30vh;
+            background: #000;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            object-fit: contain;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.5s ease 0.1s, filter 0.3s ease;
+        }
+
+        #previewVideo.active {
+            opacity: 1;
+        }
+
+        .preview-wrapper.paused #previewVideo {
+            filter: grayscale(100%) brightness(0.5);
+        }
+
+        .pause-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 12px;
+            white-space: nowrap;
+            max-width: 90%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            letter-spacing: 0.5px;
+        }
+
+        .preview-wrapper.paused .pause-overlay {
+            display: block;
+        }
+
+        .visualizer-container {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: 5px;
+            padding: 0;
+            box-sizing: border-box;
+            gap: 10px;
+            opacity: 1;
+            transition: opacity 0.5s ease 0.1s;
+            flex-shrink: 1;
+        }
+
+        .visualizer-container.hidden {
+            display: none;
+            opacity: 0;
+        }
+
+        .visualizer-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            padding: 6px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            background: rgba(0, 0, 0, 0.03);
+        }
+
+        .visualizer-box:hover {
+            background: rgba(0, 0, 0, 0.08);
+        }
+
+        .visualizer-box.muted {
+            background: rgba(0, 0, 0, 0.06);
+        }
+
+        .visualizer-box.unavailable {
+            background: rgba(0, 0, 0, 0.06);
+            cursor: not-allowed;
+        }
+
+        .visualizer-label {
+            font-size: 11px;
+            color: #6c757d;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            max-height: 120px;
+            background: #111;
+            border-radius: 4px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+        }
+
+        /* プレビュー省電力トグル */
+        .preview-toggle-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 14px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .preview-toggle-btn:hover {
+            background: rgba(0, 0, 0, 0.9);
+            border-color: rgba(255, 255, 255, 0.8);
+            transform: scale(1.03);
+        }
+
+        .preview-eco-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #181c24;
+            color: #2ed573;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            z-index: 5;
+            user-select: none;
+        }
+
+        /* 保存中モーダルオーバーレイ */
+        .saving-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(8px);
+            z-index: 99999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: all;
+        }
+
+        .saving-modal-overlay.active {
+            opacity: 1;
+        }
+
+        .saving-modal-card {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 32px 36px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .saving-spinner {
+            width: 52px;
+            height: 52px;
+            border: 5px solid #e2e8f0;
+            border-top: 5px solid #ff4757;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .saving-icon {
+            font-size: 52px;
+            margin-bottom: 16px;
+            line-height: 1;
+        }
+
+        .saving-modal-title {
+            margin: 0 0 12px 0;
+            font-size: 20px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .saving-modal-desc {
+            margin: 0 0 16px 0;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #475569;
+        }
+
+        .saving-modal-info {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            color: #334155;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 6px 16px;
+            border-radius: 20px;
+        }
+
+        /* ===================================================================
+           以下 2026.12.10 追加: コンパクト表示 / 前面表示 / 録画表示を隠す
+           既存の .container.expanded 系ルールより優先させるため #mainContainer を付ける
+           =================================================================== */
+
+        /* 設定欄・タイマー欄のまとまり（通常表示では従来どおり縦並び） */
+        .settings,
+        .rec-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container.expanded .settings {
+            display: none;
+        }
+
+        /* 左上のボタン群（前面表示切替・録画表示を隠す）。
+           録画中はプレビュー右上に省電力ボタンがあるため、どの画面でも左上に置いて位置を揃える */
+        .corner-tools {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            gap: 4px;
+            z-index: 20;
+        }
+
+        .tool-btn {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            background: #fff;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.6;
+            transition: opacity 0.2s ease, background 0.2s ease;
+        }
+
+        .tool-btn:hover {
+            opacity: 1;
+            background: #f1f3f5;
+        }
+
+        .tool-btn[hidden] {
+            display: none;
+        }
+
+        /* 「録画表示を隠す」は前面表示ウインドウの中でだけ使う */
+        .stealth-toggle {
+            display: none;
+        }
+
+        body.pip .stealth-toggle {
+            display: flex;
+        }
+
+        /* 前面表示中に元ウインドウへ出す案内 */
+        .pip-placeholder {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 24px 28px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            color: #495057;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .pip-placeholder.active {
+            display: flex;
+        }
+
+        .pip-placeholder button {
+            padding: 6px 16px;
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            background: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+        }
+
+        /* ===== コンパクト表示（小さいウインドウ／前面表示ウインドウ） ===== */
+        @media (max-width: 479px), (max-height: 420px) {
+            body {
+                padding: 6px;
+            }
+
+            #mainContainer,
+            #mainContainer.expanded {
+                width: 100%;
+                height: 100%;
+                max-width: none;
+                max-height: none;
+                min-height: 0;
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: center;
+                gap: 6px;
+                padding: 8px 10px;
+                border-radius: 12px;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+                overflow-y: auto;
+            }
+
+            #mainContainer .controls-panel {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                align-items: center;
+                column-gap: 10px;
+                row-gap: 4px;
+                width: 100%;
+                height: auto;
+                flex: 0 0 auto;
+            }
+
+            #mainContainer .record-controls {
+                grid-column: 1;
+                grid-row: 1;
+                margin: 0;
+                gap: 8px;
+            }
+
+            body:not(.recording-active) #mainContainer .record-controls {
+                grid-column: 1 / -1;
+                justify-self: center;
+            }
+
+            #mainContainer .rec-meta {
+                grid-column: 2;
+                grid-row: 1;
+                flex-direction: row;
+                align-items: baseline;
+                justify-content: flex-start;
+                gap: 10px;
+                padding-right: 28px;
+                min-width: 0;
+            }
+
+            body.pip #mainContainer .rec-meta {
+                padding-right: 56px;
+            }
+
+            #mainContainer .timer,
+            #mainContainer .file-size {
+                margin: 0;
+                line-height: 1.1;
+            }
+
+            #mainContainer .timer {
+                font-size: 22px;
+            }
+
+            #mainContainer .file-size {
+                font-size: 13px;
+            }
+
+            #mainContainer .status {
+                grid-column: 1 / -1;
+                grid-row: 2;
+                min-width: 0;
+                min-height: 16px;
+                margin: 0;
+                font-size: 12px;
+                line-height: 1.3;
+            }
+
+            #mainContainer .version {
+                display: none;
+            }
+
+            #mainContainer .settings {
+                grid-column: 1 / -1;
+                grid-row: 3;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 4px 5px;
+            }
+
+            body.recording-active #mainContainer .settings {
+                display: none;
+            }
+
+            #mainContainer .format-select-wrapper {
+                margin: 0;
+            }
+
+            /* ラベルは視覚的に隠す（読み上げには残す） */
+            #mainContainer .format-select-wrapper label {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0 0 0 0);
+                white-space: nowrap;
+            }
+
+            #mainContainer .format-select-wrapper select {
+                padding: 2px 4px;
+                font-size: 11px;
+            }
+
+            #mainContainer .record-button {
+                width: 52px;
+                height: 52px;
+                min-width: 52px;
+                min-height: 52px;
+                border-width: 4px;
+                border-radius: 14px;
+                box-shadow: 0 4px 12px rgba(149, 165, 166, 0.4);
+            }
+
+            #mainContainer .record-button.recording {
+                border-radius: 50%;
+            }
+
+            #mainContainer .record-button.recording::after {
+                width: 64px;
+                height: 64px;
+            }
+
+            #mainContainer .icon {
+                font-size: 24px;
+            }
+
+            #mainContainer .record-button.recording .icon {
+                font-size: 18px;
+            }
+
+            #mainContainer .pause-button {
+                width: 36px;
+                height: 36px;
+                min-width: 36px;
+                min-height: 36px;
+                border-width: 2px;
+            }
+
+            #mainContainer .pause-button .icon {
+                font-size: 14px;
+            }
+
+            #mainContainer .preview-panel {
+                width: 100%;
+                height: auto;
+                flex: 0 0 auto;
+                gap: 0;
+                overflow: visible;
+            }
+
+            /* プレビュー動画は非表示（一時停止はボタン／ステータスで示す） */
+            #mainContainer .preview-wrapper,
+            #mainContainer .preview-wrapper.active {
+                display: none;
+            }
+
+            /* イコライザー → 横一本のレベルメーター */
+            #mainContainer .visualizer-container {
+                flex: 0 0 auto;
+                margin-top: 0;
+                gap: 6px;
+            }
+
+            #mainContainer .visualizer-box {
+                flex: 1 1 0;
+                height: auto;
+                flex-direction: row;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 6px;
+                min-width: 0;
+            }
+
+            #mainContainer .visualizer-label {
+                margin: 0;
+                font-size: 14px;
+                line-height: 1;
+            }
+
+            #mainContainer .vl-text,
+            #mainContainer .vl-suffix {
+                display: none;
+            }
+
+            #mainContainer canvas {
+                flex: 1 1 0;
+                min-width: 0;
+                width: auto;
+                height: 16px !important;
+                max-height: none !important;
+                border-radius: 3px;
+                box-shadow: none;
+            }
+
+            #mainContainer .corner-tools {
+                top: 6px;
+                left: 6px;
+            }
+
+            #mainContainer .tool-btn {
+                width: 24px;
+                height: 24px;
+                font-size: 12px;
+            }
+        }
+
+        /* 極小ウインドウ */
+        @media (max-width: 300px), (max-height: 240px) {
+            #mainContainer,
+            #mainContainer.expanded {
+                padding: 6px 8px;
+                gap: 4px;
+            }
+
+            #mainContainer .status {
+                font-size: 11px;
+            }
+
+            #mainContainer #statusText {
+                min-width: 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            #mainContainer .file-size,
+            #mainContainer .file-size.active {
+                display: none;
+            }
+
+            #mainContainer .timer {
+                font-size: 18px;
+            }
+
+            #mainContainer .record-button {
+                width: 44px;
+                height: 44px;
+                min-width: 44px;
+                min-height: 44px;
+            }
+
+            #mainContainer .record-button.recording::after {
+                width: 54px;
+                height: 54px;
+            }
+
+            #mainContainer .pause-button {
+                width: 32px;
+                height: 32px;
+                min-width: 32px;
+                min-height: 32px;
+            }
+        }
+
+        /* 1行表示（前面表示ウインドウを最小まで縮めた場合など、高さ110px以下）
+           待機中:  [●] クリックして録画開始 ............ [↩]
+           録画中:  [■][⏸] 00:02 [🎤▮▮▯][🔊▮▯▯] [🙈][↩]   */
+        @media (max-height: 110px) {
+            body {
+                padding: 3px;
+            }
+
+            #mainContainer,
+            #mainContainer.expanded {
+                flex-direction: row;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 6px;
+                border-radius: 8px;
+                overflow: hidden;
+            }
+
+            #mainContainer::before,
+            #mainContainer::after {
+                display: none;
+            }
+
+            #mainContainer .controls-panel {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                gap: 6px;
+                flex: 0 1 auto;
+                min-width: 0;
+                width: auto;
+            }
+
+            body:not(.recording-active) #mainContainer .controls-panel {
+                flex: 1 1 auto;
+            }
+
+            #mainContainer .record-controls {
+                gap: 4px;
+                flex-shrink: 0;
+            }
+
+            #mainContainer .record-button {
+                width: 34px;
+                height: 34px;
+                min-width: 34px;
+                min-height: 34px;
+                border-width: 3px;
+                border-radius: 10px;
+                box-shadow: 0 2px 6px rgba(149, 165, 166, 0.4);
+            }
+
+            #mainContainer .record-button.recording {
+                border-radius: 50%;
+            }
+
+            #mainContainer .record-button.recording::after {
+                width: 40px;
+                height: 40px;
+                border-width: 2px;
+            }
+
+            #mainContainer .icon {
+                font-size: 16px;
+            }
+
+            #mainContainer .record-button.recording .icon {
+                font-size: 13px;
+            }
+
+            #mainContainer .pause-button {
+                width: 26px;
+                height: 26px;
+                min-width: 26px;
+                min-height: 26px;
+                border-width: 2px;
+            }
+
+            #mainContainer .pause-button .icon {
+                font-size: 11px;
+            }
+
+            #mainContainer .rec-meta,
+            body.pip #mainContainer .rec-meta {
+                padding-right: 0;
+                flex-shrink: 0;
+            }
+
+            #mainContainer .timer {
+                font-size: 16px;
+            }
+
+            /* 1時間以上（時:分:秒）は桁が増えるので少し小さく */
+            #mainContainer .timer.long {
+                font-size: 14px;
+                letter-spacing: -0.5px;
+            }
+
+            #mainContainer .file-size,
+            #mainContainer .file-size.active,
+            #mainContainer .settings,
+            #mainContainer .version {
+                display: none;
+            }
+
+            #mainContainer .status {
+                flex: 1 1 auto;
+                justify-content: flex-start;
+                font-size: 11px;
+                gap: 4px;
+            }
+
+            body.recording-active #mainContainer .status {
+                display: none;
+            }
+
+            #mainContainer #statusText {
+                min-width: 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            #mainContainer .preview-panel {
+                flex: 1 1 0;
+                min-width: 0;
+                width: auto;
+            }
+
+            body:not(.recording-active) #mainContainer .preview-panel {
+                display: none;
+            }
+
+            #mainContainer .visualizer-container {
+                gap: 4px;
+            }
+
+            #mainContainer .visualizer-box {
+                gap: 3px;
+                padding: 3px 4px;
+                min-width: 0;
+            }
+
+            #mainContainer .visualizer-label {
+                font-size: 12px;
+            }
+
+            #mainContainer canvas {
+                height: 14px !important;
+            }
+
+            #mainContainer .corner-tools {
+                position: static;
+                order: 99;
+                flex: 0 0 auto;
+            }
+        }
+
+        /* ===== 復元の案内 ===== */
+        .recovery-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .recovery-btn {
+            padding: 8px 16px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .recovery-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .recovery-btn:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        .recovery-btn.primary {
+            background: #ff4757;
+            border-color: #ff4757;
+            color: #fff;
+        }
+
+        .recovery-btn.primary:hover {
+            background: #e8414f;
+        }
+
+        .recovery-btn.danger {
+            color: #c92a2a;
+        }
+
+        /* 復元用の保存が残っていることを示す小さな表示（「あとで」を選んだ場合） */
+        .recovery-pending {
+            display: none;
+            margin-top: 4px;
+            padding: 3px 10px;
+            border: 1px solid #f5c2c7;
+            border-radius: 12px;
+            background: #fff5f5;
+            color: #c92a2a;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .recovery-pending.active {
+            display: inline-block;
+        }
+
+        body.recording-active .recovery-pending {
+            display: none;
+        }
+
+        @media (max-width: 479px), (max-height: 420px) {
+            #mainContainer .recovery-pending {
+                grid-column: 1 / -1;
+                justify-self: center;
+                margin: 0;
+            }
+        }
+
+        @media (max-height: 110px) {
+            #mainContainer .recovery-pending.active {
+                display: none;
+            }
+        }
+
+        /* ===== 保存中画面：小さいウインドウ／前面表示ウインドウ用 =====
+           アイコンを左、文字を右に並べて高さを抑える */
+        @media (max-width: 479px), (max-height: 420px) {
+            .saving-modal-overlay {
+                padding: 6px;
+            }
+
+            .saving-modal-card {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                column-gap: 10px;
+                row-gap: 2px;
+                align-items: center;
+                text-align: left;
+                width: 100%;
+                max-width: none;
+                max-height: 100%;
+                overflow: hidden;
+                padding: 10px 12px;
+                border-radius: 12px;
+                box-sizing: border-box;
+            }
+
+            .saving-spinner,
+            .saving-icon {
+                grid-column: 1;
+                grid-row: 1 / span 3;
+                margin: 0;
+            }
+
+            .saving-spinner {
+                width: 24px;
+                height: 24px;
+                border-width: 3px;
+            }
+
+            .saving-icon {
+                font-size: 26px;
+            }
+
+            .saving-modal-title,
+            .saving-modal-desc,
+            .saving-modal-info {
+                grid-column: 2;
+                margin: 0;
+            }
+
+            .saving-modal-title {
+                font-size: 13px;
+            }
+
+            .saving-modal-desc {
+                font-size: 10px;
+                line-height: 1.4;
+            }
+
+            .saving-modal-info {
+                justify-self: start;
+                font-size: 11px;
+                padding: 1px 8px;
+            }
+
+            .recovery-actions {
+                grid-column: 1 / -1;
+                margin-top: 6px;
+                gap: 6px;
+            }
+
+            .recovery-btn {
+                padding: 4px 10px;
+                font-size: 12px;
+            }
+
+            .recovery-overlay .saving-icon {
+                grid-row: 1 / span 3;
+            }
+        }
+
+        /* 1行表示：説明文を省き「アイコン 保存中... 12.3 MB」だけにする */
+        @media (max-height: 110px) {
+            .saving-modal-overlay {
+                padding: 3px;
+            }
+
+            .saving-modal-card {
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                padding: 4px 8px;
+                border-radius: 8px;
+                row-gap: 0;
+            }
+
+            .saving-spinner,
+            .saving-icon {
+                grid-row: 1;
+            }
+
+            .saving-spinner {
+                width: 16px;
+                height: 16px;
+                border-width: 2px;
+            }
+
+            .saving-icon {
+                font-size: 18px;
+            }
+
+            .saving-modal-title {
+                font-size: 12px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .saving-modal-desc {
+                display: none;
+            }
+
+            .saving-modal-info {
+                grid-column: 3;
+                grid-row: 1;
+                justify-self: end;
+                font-size: 10px;
+                white-space: nowrap;
+            }
+
+            .saving-info-label {
+                display: none;
+            }
+        }
+
+        /* ===== 録画タイトルの入力 ===== */
+        .title-field {
+            position: relative;
+            width: 100%;
+        }
+
+        .title-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 15px;
+            color: #1e293b;
+            outline: none;
+        }
+
+        .title-input:focus {
+            border-color: #ff4757;
+            box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.2);
+        }
+
+        /* 過去のタイトルの一覧（位置と高さはウインドウの大きさに合わせてJSで決める） */
+        .title-suggest {
+            position: fixed;
+            z-index: 2;
+            margin: 0;
+            padding: 4px 0;
+            list-style: none;
+            overflow-y: auto;
+            box-sizing: border-box;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            text-align: left;
+        }
+
+        .title-suggest li {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 6px 5px 12px;
+            font-size: 14px;
+            color: #1e293b;
+            cursor: pointer;
+        }
+
+        .title-suggest li.active,
+        .title-suggest li:hover {
+            background: #ffe3e6;
+        }
+
+        .title-suggest .suggest-text {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .title-suggest .suggest-del {
+            flex: 0 0 auto;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1;
+            padding: 3px 6px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .title-suggest .suggest-del:hover {
+            background: #fff;
+            color: #c92a2a;
+        }
+
+        @media (max-width: 479px), (max-height: 420px) {
+            .title-field {
+                grid-column: 1 / -1;
+                margin-top: 6px;
+            }
+
+            .title-input {
+                padding: 4px 8px;
+                font-size: 13px;
+            }
+
+            .title-suggest li {
+                padding: 3px 4px 3px 8px;
+                font-size: 12px;
+            }
+
+            .title-overlay .saving-icon {
+                grid-row: 1 / span 2;
+            }
+        }
+
+        /* 1行表示：「[タイトル入力欄] [録画開始] [キャンセル]」だけにする */
+        @media (max-height: 110px) {
+            .title-overlay .saving-modal-card {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .title-overlay .saving-icon,
+            .title-overlay .saving-modal-title,
+            .title-overlay .saving-modal-desc {
+                display: none;
+            }
+
+            .title-field {
+                flex: 1 1 auto;
+                min-width: 0;
+                margin: 0;
+            }
+
+            .title-input {
+                padding: 3px 6px;
+                font-size: 12px;
+            }
+
+            .title-overlay .recovery-actions {
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                margin: 0;
+                gap: 4px;
+            }
+
+            .title-overlay .recovery-btn {
+                padding: 3px 6px;
+                font-size: 11px;
+                white-space: nowrap;
+            }
+        }
+
+        /* ===== パソコンの音がないときの確認 ===== */
+        @media (max-width: 479px), (max-height: 420px) {
+            .noaudio-overlay .saving-modal-desc br {
+                display: none;
+            }
+        }
+
+        /* 1行表示：「🔇 [画面を選び直す] [音声なしで録画] [中止]」だけにする */
+        @media (max-height: 110px) {
+            .noaudio-overlay .saving-modal-card {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .noaudio-overlay .saving-modal-title,
+            .noaudio-overlay .saving-modal-desc {
+                display: none;
+            }
+
+            .noaudio-overlay .saving-icon {
+                font-size: 16px;
+            }
+
+            .noaudio-overlay .recovery-actions {
+                flex: 1 1 auto;
+                flex-wrap: nowrap;
+                justify-content: flex-end;
+                margin: 0;
+                gap: 3px;
+            }
+
+            .noaudio-overlay .recovery-btn {
+                padding: 3px 5px;
+                font-size: 11px;
+                white-space: nowrap;
+            }
+        }
+
+        /* 幅の狭い1行表示では、音量バーの幅を確保するためアイコンを省く
+           （ミュート中はバーが灰色になり「MUTE」と表示される） */
+        @media (max-height: 110px) and (max-width: 320px) {
+            #mainContainer .visualizer-label {
+                display: none;
+            }
+        }
+
+        /* ===================================================================
+           画面デザインの改善（録画ボタン・設定欄・録画タイトル・一時停止中の表示）
+           =================================================================== */
+
+        /* 待機中の録画ボタン：押せることが分かる赤い丸ボタン（全サイズ共通） */
+        #mainContainer .record-button:not(.recording) {
+            border-radius: 50%;
+            border-color: #ff4757;
+            background: radial-gradient(circle at 35% 30%, #ff7b86, #ff4757 60%, #e8414f);
+            box-shadow: 0 8px 22px rgba(255, 71, 87, 0.45), 0 0 0 6px rgba(255, 71, 87, 0.12);
+        }
+
+        #mainContainer .record-button:not(.recording):hover {
+            box-shadow: 0 10px 28px rgba(255, 71, 87, 0.55), 0 0 0 8px rgba(255, 71, 87, 0.15);
+        }
+
+        #mainContainer .record-button:not(.recording) .icon {
+            color: #fff;
+        }
+
+        /* 録画タイトル（録画中・一時停止中に表示） */
+        .rec-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 14px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: #fff0f1;
+            border: 1px solid #ffd6da;
+            color: #c92a2a;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .rec-title[hidden] {
+            display: none;
+        }
+
+        .rec-title::before {
+            content: '';
+            flex: 0 0 auto;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff4757;
+        }
+
+        .rec-title-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        body.paused-active .rec-title {
+            background: #fff9db;
+            border-color: #ffe066;
+            color: #e67700;
+        }
+
+        body.paused-active .rec-title::before {
+            background: #f59f00;
+            border-radius: 2px;
+        }
+
+        /* マイク／システム音声の ON・OFF 表示（メーターの見出し） */
+        .vl-state {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 9px;
+            border-radius: 999px;
+            border: 1px solid;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.4;
+            vertical-align: middle;
+        }
+
+        .vl-state:empty {
+            display: none;
+        }
+
+        .vl-state.on {
+            background: #e6fcf5;
+            border-color: #96f2d7;
+            color: #087f5b;
+        }
+
+        .vl-state.off {
+            background: #fff5f5;
+            border-color: #ffc9c9;
+            color: #c92a2a;
+        }
+
+        /* 一時停止中：背景を橙色にし、経過時間を点滅させる */
+        body.recording-active.paused-active:not(.stealth) {
+            background: linear-gradient(135deg, #f59f00 0%, #f76707 100%);
+        }
+
+        body.paused-active #mainContainer .timer {
+            color: #e67700;
+            animation: pausedTimerBlink 1.2s ease-in-out infinite;
+        }
+
+        @keyframes pausedTimerBlink {
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* 大きいウインドウだけ：設定欄を2列に揃える／バージョンを右下へ／経過時間を大きく */
+        @media (min-width: 480px) and (min-height: 421px) {
+            #mainContainer:not(.expanded) .settings {
+                display: grid;
+                grid-template-columns: auto 132px;
+                gap: 8px 12px;
+                align-items: center;
+                margin-top: 14px;
+                padding: 14px 18px;
+                background: #f1f5f9;
+                border-radius: 14px;
+            }
+
+            #mainContainer:not(.expanded) .format-select-wrapper {
+                display: contents;
+            }
+
+            #mainContainer:not(.expanded) .format-select-wrapper label {
+                width: auto;
+                text-align: right;
+                color: #475569;
+            }
+
+            #mainContainer:not(.expanded) .format-select-wrapper select {
+                width: 132px;
+            }
+
+            #mainContainer:not(.expanded) .version {
+                position: absolute;
+                right: 18px;
+                bottom: 10px;
+                margin: 0;
+                opacity: 0.8;
+            }
+
+            #mainContainer:not(.expanded) {
+                padding-bottom: 30px;
+            }
+
+            body:not(.recording-active) #mainContainer #statusText {
+                font-weight: 700;
+                font-size: 15px;
+                color: #1e293b;
+            }
+
+            .container.expanded .controls-panel .timer {
+                font-size: clamp(28px, 5.5vw, 64px);
+                letter-spacing: 2px;
+                margin-top: 6px;
+            }
+
+            .container.expanded .controls-panel .file-size {
+                font-size: clamp(12px, 1.4vw, 16px);
+                margin-top: 4px;
+            }
+
+            /* 音量メーターは横長の細いものにし、空いた分をプレビューに回す */
+            .container.expanded .visualizer-container {
+                flex: 0 0 auto;
+            }
+
+            .container.expanded .visualizer-box {
+                height: auto;
+                padding: 6px 10px 8px;
+                gap: 5px;
+                align-items: stretch;
+            }
+
+            .container.expanded .visualizer-label {
+                margin: 0;
+                text-align: center;
+            }
+
+            .container.expanded .visualizer-box canvas {
+                flex: 0 0 auto;
+                width: 100%;
+                height: 18px !important;
+                max-height: none !important;
+                border-radius: 4px;
+                box-shadow: none;
+            }
+        }
+
+        /* ===== 横に広いウインドウ（フルHD〜4Kの最大化など）の録画画面 =====
+           左に操作パネル（幅は画面に合わせて広がる）、右にプレビュー。
+           プレビューは映像の縦横比どおりの枠にして黒帯を出さない。
+           ボタン・文字は画面の大きさに比例して拡大する（4Kでも小さくならない） */
+        @media (min-width: 900px) and (min-height: 421px) {
+            body:not(.stealth) #mainContainer.expanded {
+                --ui: min(1vw, 1.8vh);
+                --meter-h: max(18px, calc(var(--ui) * 1.5));
+                --meter-font: max(11px, calc(var(--ui) * 0.95));
+                padding: max(14px, calc(var(--ui) * 1.6));
+                gap: max(14px, calc(var(--ui) * 1.8));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel {
+                flex: 0 0 max(300px, 28vw);
+                width: auto;
+                gap: max(8px, calc(var(--ui) * 1.2));
+                padding: max(12px, calc(var(--ui) * 1.5));
+                box-sizing: border-box;
+                border-radius: max(14px, calc(var(--ui) * 1.4));
+                background: rgba(15, 23, 42, 0.035);
+            }
+
+            body:not(.stealth) #mainContainer.expanded .preview-panel {
+                container-type: size;
+                gap: max(8px, calc(var(--ui) * 1.2));
+                /* プレビュー枠の幅：パネル幅か、高さ（メーター分を除く）から縦横比で求めた幅の小さいほう */
+                --stage-w: min(100cqw, calc((100cqh - var(--meter-h) - var(--meter-font) * 1.4 - max(8px, calc(var(--ui) * 1.2)) - 34px) * var(--ar, 1.7778)));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .preview-wrapper {
+                flex: 0 0 auto;
+                width: var(--stage-w);
+                aspect-ratio: var(--ar, 1.7778);
+                border-radius: max(8px, calc(var(--ui) * 0.8));
+                box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+            }
+
+            body:not(.stealth) #mainContainer.expanded #previewVideo {
+                border-radius: 0;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .visualizer-container {
+                width: var(--stage-w);
+                gap: max(8px, calc(var(--ui) * 1.2));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .visualizer-box {
+                padding: max(6px, calc(var(--ui) * 0.6)) max(10px, calc(var(--ui) * 1));
+                gap: max(5px, calc(var(--ui) * 0.5));
+                border-radius: max(8px, calc(var(--ui) * 0.8));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .visualizer-label {
+                font-size: var(--meter-font);
+            }
+
+            body:not(.stealth) #mainContainer.expanded .visualizer-box canvas {
+                height: var(--meter-h) !important;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .vl-state {
+                font-size: 0.85em;
+                padding: 0.05em 0.75em;
+                margin-left: 0.5em;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .rec-title {
+                font-size: max(14px, calc(var(--ui) * 1.25));
+                padding: 0.4em 1.1em;
+                margin-bottom: 0;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .rec-title::before {
+                width: 0.65em;
+                height: 0.65em;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .record-controls {
+                gap: max(12px, calc(var(--ui) * 1.6));
+                margin: max(4px, calc(var(--ui) * 0.6)) 0;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .record-button {
+                width: max(60px, calc(var(--ui) * 6.5));
+                height: max(60px, calc(var(--ui) * 6.5));
+                border-width: max(3px, calc(var(--ui) * 0.35));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .record-button.recording::after {
+                width: max(76px, calc(var(--ui) * 8.2));
+                height: max(76px, calc(var(--ui) * 8.2));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .record-button.recording .icon {
+                font-size: max(20px, calc(var(--ui) * 2.1));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .pause-button {
+                width: max(38px, calc(var(--ui) * 4));
+                height: max(38px, calc(var(--ui) * 4));
+                border-width: max(2px, calc(var(--ui) * 0.25));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .pause-button .icon {
+                font-size: max(14px, calc(var(--ui) * 1.5));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .status {
+                font-size: max(12px, calc(var(--ui) * 1.05));
+                gap: 0.4em;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .status-dot {
+                width: 0.6em;
+                height: 0.6em;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .timer {
+                font-size: max(32px, calc(var(--ui) * 5.2));
+                letter-spacing: 0.04em;
+                margin-top: 0;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .controls-panel .file-size {
+                font-size: max(12px, calc(var(--ui) * 1.15));
+                margin-top: 0;
+            }
+
+            body:not(.stealth) #mainContainer.expanded .tool-btn {
+                width: max(28px, calc(var(--ui) * 2.2));
+                height: max(28px, calc(var(--ui) * 2.2));
+                font-size: max(14px, calc(var(--ui) * 1.1));
+                border-radius: max(8px, calc(var(--ui) * 0.6));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .corner-tools {
+                top: max(10px, calc(var(--ui) * 1));
+                left: max(10px, calc(var(--ui) * 1));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .preview-toggle-btn,
+            body:not(.stealth) #mainContainer.expanded .pause-overlay,
+            body:not(.stealth) #mainContainer.expanded .preview-eco-overlay {
+                font-size: max(11px, calc(var(--ui) * 1));
+            }
+
+            body:not(.stealth) #mainContainer.expanded .preview-toggle-btn {
+                top: 0.8em;
+                right: 0.8em;
+                padding: 0.4em 1em;
+                border-radius: 1.3em;
+            }
+        }
+
+        /* 待機画面とダイアログの拡大：ウインドウに収まる範囲でできるだけ大きく表示する。
+           倍率（--idle-zoom / --dialog-zoom）は updateIdleZoom() が画面の大きさから計算して入れる */
+        #mainContainer:not(.expanded) {
+            zoom: var(--idle-zoom, 1);
+            max-height: calc(95vh / var(--idle-zoom, 1));
+            /* 拡大率はアニメーションさせない（途中の大きさで計算し直して伸び縮みを繰り返すのを防ぐ） */
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), zoom 0s, max-height 0s;
+        }
+
+        .saving-modal-card,
+        .title-suggest {
+            zoom: var(--dialog-zoom, 1);
+        }
+
+        /* 横に広いウインドウの待機画面：左に録画ボタン・マイクテスト、右に設定。
+           縦を短くして、そのぶん大きく拡大できるようにする */
+        @media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+            body:not(.pip) #mainContainer:not(.expanded) {
+                width: auto;
+                max-width: none;
+                padding: 24px 34px 30px 52px; /* 左は📌ボタンと重ならないよう広めに */
+                min-height: 0;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .controls-panel {
+                display: grid;
+                width: auto;
+                grid-template-columns: auto auto;
+                grid-template-areas:
+                    "btn    set"
+                    "status set"
+                    "badge  set"
+                    "mic    set";
+                column-gap: 36px;
+                row-gap: 8px;
+                align-items: center;
+                justify-items: center;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .idle-extras {
+                display: contents;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .record-controls {
+                grid-area: btn;
+                align-self: end;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .status {
+                grid-area: status;
+                margin: 0;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .recovery-pending {
+                grid-area: badge;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .mic-test {
+                grid-area: mic;
+                align-self: start;
+                max-width: 260px;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .settings {
+                grid-area: set;
+                margin-top: 0;
+            }
+
+            body:not(.pip) #mainContainer:not(.expanded) .rec-title,
+            body:not(.pip) #mainContainer:not(.expanded) .rec-meta {
+                display: none;
+            }
+        }
+
+        html.theme-dark body:not(.stealth) #mainContainer.expanded .controls-panel {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        /* ===== 録画画面の左右の仕切り（ドラッグで操作パネルとプレビューの幅を変える） =====
+           横並びの録画画面のときだけ表示する（コンパクト表示・録画表示を隠す中は出さない） */
+        .pane-splitter {
+            display: none;
+        }
+
+        @media (min-width: 480px) and (min-height: 421px) {
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter {
+                display: block;
+                flex: 0 0 14px;
+                align-self: stretch;
+                margin: 0 -7px; /* 左右の隙間が二重にならないよう、自分の幅を打ち消す */
+                position: relative;
+                cursor: col-resize;
+                touch-action: none;
+                z-index: 5;
+                outline: none;
+            }
+
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter::before {
+                content: '';
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 4px;
+                height: 48px;
+                transform: translate(-50%, -50%);
+                border-radius: 2px;
+                background: rgba(100, 116, 139, 0.35);
+                transition: height 0.15s, background 0.15s;
+            }
+
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter:hover::before,
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter:focus-visible::before,
+            body:not(.stealth) #mainContainer.expanded > .pane-splitter.dragging::before {
+                height: 96px;
+                background: rgba(99, 102, 241, 0.85);
+            }
+
+            /* ドラッグで決めた幅（左右とも最低限の幅は残す） */
+            body:not(.stealth) #mainContainer.expanded.split-custom .controls-panel {
+                flex: 0 0 clamp(200px, var(--controls-w), calc(100% - 320px));
+                width: auto;
+                max-width: none;
+            }
+
+            body.split-dragging,
+            body.split-dragging * {
+                cursor: col-resize !important;
+                user-select: none !important;
+            }
+        }
+
+        html.theme-dark body:not(.stealth) #mainContainer.expanded > .pane-splitter::before {
+            background: rgba(203, 213, 225, 0.3);
+        }
+
+        /* 小さいウインドウ・前面表示ウインドウ：録画タイトルは出さない（場所がないため） */
+        @media (max-width: 479px), (max-height: 420px) {
+            .rec-title {
+                display: none !important;
+            }
+        }
+
+        /* 1行表示：ON・OFF 表示は省く（バーの色と「MUTE」で分かる） */
+        @media (max-height: 110px) {
+            #mainContainer .vl-state {
+                display: none;
+            }
+        }
+
+        /* ===== 待機中：マイクテスト・録画の履歴 ===== */
+        .idle-extras {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .container.expanded .idle-extras {
+            display: none;
+        }
+
+        .mic-test {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mic-test-btn {
+            padding: 5px 14px;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .mic-test-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .mic-test.active .mic-test-btn {
+            border-color: #ff4757;
+            color: #c92a2a;
+        }
+
+        canvas.mic-test-meter {
+            width: 140px;
+            height: 14px;
+            max-height: none;
+            border-radius: 3px;
+            box-shadow: none;
+        }
+
+        canvas.mic-test-meter[hidden] {
+            display: none;
+        }
+
+        .mic-test-hint {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .mic-test-hint.ok {
+            color: #087f5b;
+        }
+
+        .mic-test-hint.warn {
+            color: #c92a2a;
+        }
+
+        /* 小さいウインドウ・前面表示ウインドウでは、場所がないため出さない */
+        @media (max-width: 479px), (max-height: 420px) {
+            .idle-extras {
+                display: none !important;
+            }
+        }
+
+        /* ===================================================================
+           ダークモード（ブラウザ／Windows の設定がダークのとき）
+           =================================================================== */
+        /* ダークモード：html.theme-dark のとき（元のウインドウの判定をJSで前面表示ウインドウにも反映） */
+        html.theme-dark,
+        html.theme-dark body {
+            background: linear-gradient(135deg, #111827 0%, #030712 100%);
+            color-scheme: dark;
+        }
+
+        html.theme-dark body.recording-active {
+            background: linear-gradient(135deg, #312e81 0%, #3b0764 100%);
+        }
+
+        html.theme-dark body.recording-active.paused-active:not(.stealth) {
+            background: linear-gradient(135deg, #b45309 0%, #9a3412 100%);
+        }
+
+        html.theme-dark #mainContainer,
+        html.theme-dark #mainContainer.expanded,
+        html.theme-dark .pip-placeholder {
+            background: rgba(30, 41, 59, 0.97);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            color: #e2e8f0;
+        }
+
+        html.theme-dark .status,
+        html.theme-dark #statusText,
+        html.theme-dark body:not(.recording-active) #mainContainer #statusText {
+            color: #e2e8f0;
+        }
+
+        html.theme-dark .version,
+        html.theme-dark .file-size {
+            color: #94a3b8;
+        }
+
+        html.theme-dark .timer {
+            color: #ff6b6b;
+        }
+
+        html.theme-dark body.paused-active #mainContainer .timer {
+            color: #ffa94d;
+        }
+
+        html.theme-dark .format-select-wrapper,
+        html.theme-dark #mainContainer:not(.expanded) .format-select-wrapper label {
+            color: #cbd5e1;
+        }
+
+        @media (min-width: 480px) and (min-height: 421px) {
+            html.theme-dark #mainContainer:not(.expanded) .settings {
+                background: #0f172a;
+            }
+        }
+
+        html.theme-dark .format-select-wrapper select,
+        html.theme-dark .pip-placeholder button,
+        html.theme-dark .mic-test-btn,
+        html.theme-dark .recovery-btn,
+        html.theme-dark .title-input {
+            background-color: #0f172a;
+            color: #e2e8f0;
+            border-color: #334155;
+        }
+
+        html.theme-dark .mic-test-btn:hover,
+        html.theme-dark .recovery-btn:hover {
+            background-color: #1e293b;
+        }
+
+        html.theme-dark .recovery-btn.primary {
+            background: #ff4757;
+            border-color: #ff4757;
+            color: #fff;
+        }
+
+        html.theme-dark .recovery-btn.danger {
+            color: #ff8787;
+        }
+
+        html.theme-dark .tool-btn {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        html.theme-dark .tool-btn:hover {
+            background: #1e293b;
+        }
+
+        html.theme-dark .visualizer-box {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        html.theme-dark .visualizer-box:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        html.theme-dark .visualizer-label {
+            color: #94a3b8;
+        }
+
+        html.theme-dark .vl-state.on {
+            background: #0b3b2e;
+            border-color: #087f5b;
+            color: #63e6be;
+        }
+
+        html.theme-dark .vl-state.off {
+            background: #3b1219;
+            border-color: #a61e4d;
+            color: #ffa8a8;
+        }
+
+        html.theme-dark .rec-title {
+            background: #3b1219;
+            border-color: #7f1d2d;
+            color: #ffa8b0;
+        }
+
+        html.theme-dark body.paused-active .rec-title {
+            background: #3d2a05;
+            border-color: #8a6100;
+            color: #ffd43b;
+        }
+
+        html.theme-dark .recovery-pending {
+            background: #3b1219;
+            border-color: #7f1d2d;
+            color: #ffa8a8;
+        }
+
+        html.theme-dark .mic-test-hint {
+            color: #94a3b8;
+        }
+
+        html.theme-dark .mic-test-hint.ok {
+            color: #63e6be;
+        }
+
+        html.theme-dark .mic-test-hint.warn {
+            color: #ff8787;
+        }
+
+        /* 保存中・復元・タイトル入力などの画面 */
+        html.theme-dark .saving-modal-card {
+            background: #1e293b;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+
+        html.theme-dark .saving-modal-title {
+            color: #f1f5f9;
+        }
+
+        html.theme-dark .saving-modal-desc {
+            color: #cbd5e1;
+        }
+
+        html.theme-dark .saving-modal-info {
+            background: #0f172a;
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+
+        html.theme-dark .title-suggest {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        html.theme-dark .title-suggest li {
+            color: #e2e8f0;
+        }
+
+        html.theme-dark .title-suggest li.active,
+        html.theme-dark .title-suggest li:hover {
+            background: #3b1219;
+        }
+
+        html.theme-dark .title-suggest .suggest-del:hover {
+            background: #0f172a;
+        }
+
+
+        /* ===== 録画表示を隠す（前面表示ウインドウ・画面共有用） =====
+           録画中であることが分かる要素（赤いボタン・タイマー・紫の背景など）を
+           すべて隠し、無地の背景に目立たない「⋯」ボタンだけを残す */
+        body.stealth,
+        body.stealth.recording-active {
+            background: #e9ecef;
+            transition: none;
+        }
+
+        body.stealth #mainContainer,
+        body.stealth #mainContainer.expanded {
+            background: transparent;
+            box-shadow: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        body.stealth #mainContainer .controls-panel,
+        body.stealth #mainContainer .pip-toggle,
+        body.stealth .saving-modal-overlay {
+            display: none !important;
+        }
+
+        /* マイク/システム音声ボタンは見えなくするだけで残す。
+           外部ツール(MicMute等)がUI Automationでボタン名「マイク音声 🎤」等を
+           探して押すため、display:none にすると見つからなくなる */
+        body.stealth #mainContainer .preview-panel {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            overflow: hidden !important;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        body.stealth #mainContainer .corner-tools {
+            position: static;
+            margin: auto;
+        }
+
+        body.stealth #mainContainer .stealth-toggle {
+            border-color: #dee2e6;
+            background: transparent;
+            color: #868e96;
+            opacity: 0.5;
+        }
+
+
+        /* ダークモードで録画表示を隠しているときは、暗い無地の背景にする（上の「録画表示を隠す」より後に置く） */
+        html.theme-dark body.stealth,
+        html.theme-dark body.stealth.recording-active {
+            background: #1f2937;
+        }
+
+    </style>
+</head>
+
+<body>
+    <div class="pip-placeholder" id="pipPlaceholder">
+        <span>📌 前面表示ウインドウで操作中です</span>
+        <button type="button" id="pipRestoreButton">このウインドウに戻す</button>
+    </div>
+    <div class="container" id="mainContainer">
+        <div class="corner-tools">
+            <button type="button" class="tool-btn stealth-toggle" id="stealthButton" title="録画表示を隠す（画面共有用）" aria-label="録画表示を隠す（画面共有用）">🙈</button>
+            <button type="button" class="tool-btn pip-toggle" id="pipButton" title="前面表示（常に手前に表示）" aria-label="前面表示（常に手前に表示）" hidden>📌</button>
+        </div>
+        <div class="controls-panel">
+            <div class="rec-title" id="recTitle" hidden><span class="rec-title-text" id="recTitleText"></span></div>
+            <div class="record-controls">
+                <button class="record-button" id="recordButton">
+                    <span class="icon" id="recordIcon">●</span>
+                </button>
+                <button class="pause-button" id="pauseButton" aria-label="一時停止/再開">
+                    <span class="icon" id="pauseIcon">⏸</span>
+                </button>
+            </div>
+            <div class="status" id="status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">クリックして録画開始</span>
+            </div>
+            <button type="button" class="recovery-pending" id="recoveryPendingBadge" title="クリックで復元の案内を表示">🛟 復元できる録画データがあります</button>
+            <div class="version">Version 2026.12.10</div>
+            <div class="settings">
+                <div class="format-select-wrapper">
+                    <label for="formatSelect">保存形式:</label>
+                    <select id="formatSelect" title="保存形式">
+                        <option value="mp4">MP4</option>
+                        <option value="webm">WebM</option>
+                    </select>
+                </div>
+                <div class="format-select-wrapper">
+                    <label for="qualitySelect">画質:</label>
+                    <select id="qualitySelect" title="画質">
+                        <option value="high">高画質</option>
+                        <option value="standard" selected="">標準</option>
+                        <option value="low">低画質</option>
+                    </select>
+                </div>
+                <div class="format-select-wrapper">
+                    <label for="resolutionSelect">解像度:</label>
+                    <select id="resolutionSelect" title="解像度">
+                        <option value="original" selected="">元サイズ</option>
+                        <option value="1080p">フルHD</option>
+                        <option value="720p">HD</option>
+                    </select>
+                </div>
+                <div class="format-select-wrapper">
+                    <label for="fpsSelect">フレーム率:</label>
+                    <select id="fpsSelect" title="フレーム率">
+                        <option value="30" selected="">30fps</option>
+                        <option value="15">15fps</option>
+                        <option value="5">5fps</option>
+                    </select>
+                </div>
+                <div class="format-select-wrapper">
+                    <label for="micDeviceSelect">マイク:</label>
+                    <select id="micDeviceSelect" title="マイク">
+                        <option value="on">🎤あり</option>
+                        <option value="none">🚫なし</option>
+                    </select>
+                </div>
+            </div>
+            <!-- 待機中だけ表示：マイクテストと録画の履歴 -->
+            <div class="idle-extras">
+                <div class="mic-test" id="micTest">
+                    <button type="button" class="mic-test-btn" id="micTestButton" title="録画を始める前に、マイクが音を拾えているか確かめます">🎤 マイクテスト</button>
+                    <canvas class="mic-test-meter" id="micTestCanvas" hidden></canvas>
+                    <span class="mic-test-hint" id="micTestHint"></span>
+                </div>
+            </div>
+            <div class="rec-meta">
+                <div class="timer" id="timer">00:00</div>
+                <div class="file-size" id="fileSize">0.00 KB</div>
+            </div>
+        </div>
+        <div class="pane-splitter" id="paneSplitter" role="separator" aria-orientation="vertical" tabindex="0"
+            title="ドラッグで左右の幅を変更（ダブルクリックで元に戻す）" aria-label="左右の幅を変更"></div>
+        <div class="preview-panel">
+            <div class="preview-wrapper" id="previewWrapper">
+                <video id="previewVideo" autoplay="" muted="" playsinline=""></video>
+                <div class="pause-overlay" id="pauseOverlay">⏸ 録画一時停止中 (クリックで再開)</div>
+                <div class="preview-eco-overlay" id="previewEcoOverlay" style="display: none;">
+                    <span>🌱 プレビュー停止中 (CPU省電力モード)</span>
+                    <small style="font-size: 11px; opacity: 0.8; margin-top: 4px;">※録画はバックグラウンドで継続中 (クリックで再開)</small>
+                </div>
+                <button type="button" class="preview-toggle-btn" id="previewToggleBtn" title="プレビューを非表示にしてCPU負荷を軽減">
+                    👁️ プレビュー表示中
+                </button>
+            </div>
+            <div class="visualizer-container hidden" id="visualizerContainer">
+                <div class="visualizer-box" id="micBox" role="button" tabindex="0" aria-label="マイク音声 🎤">
+                    <span class="visualizer-label" id="micLabel"><span class="vl-text">マイク音声</span> <span class="vl-icon">🎤</span><span class="vl-suffix"></span><span class="vl-state"></span></span>
+                    <canvas id="micVisualizer" width="200" height="150"></canvas>
+                </div>
+                <div class="visualizer-box" id="sysBox" role="button" tabindex="0" aria-label="システム音声 🔊">
+                    <span class="visualizer-label" id="sysLabel"><span class="vl-text">システム音声</span> <span class="vl-icon">🔊</span><span class="vl-suffix"></span><span class="vl-state"></span></span>
+                    <canvas id="sysVisualizer" width="200" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 保存中モーダルオーバーレイ -->
+    <div class="saving-modal-overlay" id="savingModalOverlay" style="display: none;">
+        <div class="saving-modal-card">
+            <div class="saving-spinner" id="savingSpinner"></div>
+            <div class="saving-icon" id="savingIcon" style="display: none;">✅</div>
+            <h2 class="saving-modal-title" id="savingModalTitle">録画ファイルを保存中...</h2>
+            <p class="saving-modal-desc" id="savingModalDesc">
+                長時間録画の場合、保存処理に数十秒かかることがあります。<br>
+                <strong style="color: #ff4757; font-size: 1.05em;">⚠️ 保存完了まで、このタブやブラウザを絶対に閉じないでください。</strong>
+            </p>
+            <div class="saving-modal-info" id="savingModalInfo">保存データ量: 0 MB</div>
+        </div>
+    </div>
+
+    <!-- 復元の案内（ブラウザが途中で終了した録画データが残っているとき） -->
+    <div class="saving-modal-overlay recovery-overlay" id="recoveryOverlay" style="display: none;">
+        <div class="saving-modal-card">
+            <div class="saving-icon">🛟</div>
+            <h2 class="saving-modal-title" id="recoveryTitle">前回の録画が途中で終了していました</h2>
+            <p class="saving-modal-desc" id="recoveryDesc">録画データが残っています。復元して保存できます。</p>
+            <div class="saving-modal-info" id="recoveryInfo"></div>
+            <div class="recovery-actions">
+                <button type="button" class="recovery-btn primary" id="recoverySaveButton">復元して保存</button>
+                <button type="button" class="recovery-btn" id="recoveryLaterButton">あとで</button>
+                <button type="button" class="recovery-btn danger" id="recoveryDiscardButton">破棄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 録画タイトルの入力（録画開始時。未入力でも開始できる） -->
+    <div class="saving-modal-overlay title-overlay" id="titleOverlay" style="display: none;">
+        <form class="saving-modal-card" id="titleForm" autocomplete="off">
+            <div class="saving-icon">🎬</div>
+            <h2 class="saving-modal-title">録画タイトル</h2>
+            <p class="saving-modal-desc">ファイル名の末尾に付きます（未入力でも録画できます）</p>
+            <div class="title-field" id="titleField">
+                <input type="text" class="title-input" id="titleInput" maxlength="80"
+                    placeholder="例: 定例会議" aria-label="録画タイトル"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="titleSuggest">            </div>
+            <div class="recovery-actions">
+                <button type="submit" class="recovery-btn primary" id="titleStartButton">録画開始</button>
+                <button type="button" class="recovery-btn" id="titleCancelButton">キャンセル</button>
+            </div>
+        </form>
+        <ul class="title-suggest" id="titleSuggest" role="listbox" aria-label="過去のタイトル" hidden></ul>
+    </div>
+
+    <!-- パソコンの音が取れていないときの確認（画面を選んだ直後） -->
+    <div class="saving-modal-overlay noaudio-overlay" id="noAudioOverlay" style="display: none;">
+        <div class="saving-modal-card">
+            <div class="saving-icon">🔇</div>
+            <h2 class="saving-modal-title">パソコンの音が録音されません</h2>
+            <p class="saving-modal-desc">音声の共有がオフになっています。<br>録音するには「画面全体」またはタブを選び、<br>「音声を共有する」をオンにしてください。<br>（ウインドウを選んだ場合は音声を共有できません）</p>
+            <div class="recovery-actions">
+                <button type="button" class="recovery-btn primary" id="noAudioRetryButton">画面を選び直す</button>
+                <button type="button" class="recovery-btn" id="noAudioContinueButton">音声なしで録画</button>
+                <button type="button" class="recovery-btn" id="noAudioCancelButton">中止</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder, displayStream, micStream, audioDestination, recordingStartTime, timerInterval;
+        let isRecording = false;
+        let isPaused = false;
+        let isSaving = false;
+        let isPreviewEcoMode = false;
+        let lastVisualizerDrawTime = 0;
+        const VISUALIZER_INTERVAL_MS = 1000 / 25; // 25fpsに間引きしてCPU負荷軽減
+        let pauseStartTime = 0;
+        let totalPausedTime = 0;
+        let fileHandle, writableStream;
+        let audioContext, micAnalyser, sysAnalyser, animationId;
+        let micGainNode, sysGainNode;
+        let isMicMuted = false;
+        let isSysMuted = false;
+        let micDisabledForSession = false;
+        let sysDisabledForSession = false;
+        let recordingFinalized = false;
+        let totalRecordedBytes = 0;
+        let writeQueue = Promise.resolve();
+        let lockHeartbeatInterval = null;
+        let backgroundUpdateInterval = null;
+        const TAB_ID = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const LOCK_KEY = 'r-recording-lock';
+        const LOCK_STALE_MS = 5000;
+
+        const faviconLink = document.getElementById('faviconLink');
+        function setFavicon(iconFile) {
+            if (faviconLink) faviconLink.href = iconFile;
+        }
+
+        const recordButton = document.getElementById('recordButton');
+        const recordIcon = document.getElementById('recordIcon');
+        const pauseButton = document.getElementById('pauseButton');
+        const statusText = document.getElementById('statusText');
+        const statusDot = document.getElementById('statusDot');
+        const timerElement = document.getElementById('timer');
+        const fileSizeElement = document.getElementById('fileSize');
+        const mainContainer = document.getElementById('mainContainer');
+        const visualizerContainer = document.getElementById('visualizerContainer');
+        const previewWrapper = document.getElementById('previewWrapper');
+        const previewVideo = document.getElementById('previewVideo');
+        // プレビュー枠を映像の縦横比に合わせる（大きいウインドウで黒帯を出さないため）
+        function updatePreviewAspect() {
+            const w = previewVideo.videoWidth, h = previewVideo.videoHeight;
+            // 前面表示中は別ウインドウに移っているため、document から探さず変数を使う
+            if (w > 0 && h > 0) mainContainer.style.setProperty('--ar', (w / h).toFixed(4));
+        }
+        previewVideo.addEventListener('loadedmetadata', updatePreviewAspect);
+        previewVideo.addEventListener('resize', updatePreviewAspect);
+        const previewEcoOverlay = document.getElementById('previewEcoOverlay');
+        const previewToggleBtn = document.getElementById('previewToggleBtn');
+        const micCanvas = document.getElementById('micVisualizer');
+        const sysCanvas = document.getElementById('sysVisualizer');
+        const micBox = document.getElementById('micBox');
+        const sysBox = document.getElementById('sysBox');
+        const micLabel = document.getElementById('micLabel');
+        const sysLabel = document.getElementById('sysLabel');
+        const formatSelect = document.getElementById('formatSelect');
+        const qualitySelect = document.getElementById('qualitySelect');
+        const resolutionSelect = document.getElementById('resolutionSelect');
+        const fpsSelect = document.getElementById('fpsSelect');
+        const micDeviceSelect = document.getElementById('micDeviceSelect');
+        const micCtx = micCanvas.getContext('2d');
+        const sysCtx = sysCanvas.getContext('2d');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const pipButton = document.getElementById('pipButton');
+        const pipPlaceholder = document.getElementById('pipPlaceholder');
+        const pipRestoreButton = document.getElementById('pipRestoreButton');
+        const stealthButton = document.getElementById('stealthButton');
+
+        // CSSのコンパクト表示と同じ条件
+
+        // 前面表示ウインドウ（Document Picture-in-Picture）
+        let pipWindow = null;
+        // requestAnimationFrame を発行したウインドウ（前面表示中はPiP側で描画する）
+        let animWindow = null;
+
+        // UIが今置かれているウインドウ（通常はこのページ、前面表示中はPiPウインドウ）
+        function uiWindow() {
+            return mainContainer.ownerDocument.defaultView || window;
+        }
+
+        // ===== 配色（ダークモード） =====
+        // 前面表示ウインドウは元のウインドウと「ダークかどうか」の判定が食い違うことがあるため、
+        // 元のウインドウの判定だけを使い、両方の html に theme-dark を付け外しする
+        const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function applyColorTheme() {
+            const dark = darkSchemeQuery.matches;
+            document.documentElement.classList.toggle('theme-dark', dark);
+            if (pipWindow) pipWindow.document.documentElement.classList.toggle('theme-dark', dark);
+        }
+
+        darkSchemeQuery.addEventListener('change', applyColorTheme);
+
+        // 待機画面・ダイアログの拡大率：ウインドウに収まる範囲でできるだけ大きくする
+        // （小さいウインドウ・前面表示は等倍。待機画面の縦は画面の55%、横は60%まで）
+        let idleZoom = 1, dialogZoom = 1;
+
+        // 拡大前（等倍）の待機画面の大きさ。今の拡大率に関係なく毎回同じ値になるよう、
+        // いったん等倍にして測り、すぐ元に戻す（同じ処理の中なので画面には出ない）
+        function measureIdleNaturalSize() {
+            const st = document.documentElement.style;
+            const prev = st.getPropertyValue('--idle-zoom');
+            st.setProperty('--idle-zoom', '1');
+            const r = mainContainer.getBoundingClientRect();
+            const size = { w: r.width, h: Math.max(r.height, mainContainer.scrollHeight) };
+            if (prev) st.setProperty('--idle-zoom', prev);
+            else st.removeProperty('--idle-zoom');
+            return size;
+        }
+
+        function updateIdleZoom() {
+            const vw = window.innerWidth, vh = window.innerHeight;
+            let z = idleZoom;
+            if (vw < 480 || vh < 421) {
+                z = 1;
+            } else if (!mainContainer.classList.contains('expanded') && mainContainer.ownerDocument === document) {
+                const nat = measureIdleNaturalSize();
+                if (nat.w > 0 && nat.h > 0) z = Math.min(vh * 0.55 / nat.h, vw * 0.6 / nat.w);
+            }
+            z = Math.max(1, Math.floor(z * 50) / 50);
+            const dz = Math.max(1, Math.floor(Math.min(z * 0.75, vh * 0.7 / 470, vw * 0.9 / 480) * 50) / 50);
+            if (z !== idleZoom) {
+                idleZoom = z;
+                document.documentElement.style.setProperty('--idle-zoom', String(z));
+            }
+            if (dz !== dialogZoom) {
+                dialogZoom = dz;
+                document.documentElement.style.setProperty('--dialog-zoom', String(dz));
+            }
+        }
+
+        // ウインドウの移動（別のモニターへ）・大きさの変更などで続けて呼ばれても、1コマに1回だけ計算する
+        let idleZoomFrame = 0;
+        function scheduleIdleZoom() {
+            if (idleZoomFrame) return;
+            idleZoomFrame = requestAnimationFrame(() => {
+                idleZoomFrame = 0;
+                updateIdleZoom();
+            });
+        }
+        window.addEventListener('resize', scheduleIdleZoom);
+        // マイクテストなどで待機画面の大きさが変わったときも計算し直す
+        new ResizeObserver(scheduleIdleZoom).observe(mainContainer);
+        updateIdleZoom();
+        applyColorTheme();
+
+        function setRecordingBodyClass(on) {
+            document.body.classList.toggle('recording-active', on);
+            if (pipWindow) pipWindow.document.body.classList.toggle('recording-active', on);
+        }
+
+        // 一時停止中は背景を橙色にする（前面表示ウインドウ側も）
+        function setPausedBodyClass(on) {
+            document.body.classList.toggle('paused-active', on);
+            if (pipWindow) pipWindow.document.body.classList.toggle('paused-active', on);
+        }
+
+        // 録画タイトルの表示（録画中・一時停止中のみ）
+        let currentRecordingTitle = '';
+        // 前面表示中は画面の部品がPiPウインドウ側へ移るため、document から探さず最初に取っておく
+        const recTitleEl = document.getElementById('recTitle');
+        const recTitleTextEl = document.getElementById('recTitleText');
+
+        function updateRecTitle() {
+            const el = recTitleEl;
+            let text = '';
+            if (isRecording) {
+                text = isPaused
+                    ? (currentRecordingTitle ? `一時停止中 ・ ${currentRecordingTitle}` : '一時停止中')
+                    : currentRecordingTitle;
+            }
+            recTitleTextEl.textContent = text;
+            el.title = text;
+            el.hidden = !text;
+        }
+
+        // ===== 録画前のマイクテスト（待機中） =====
+        // 録画と同じ設定でマイクを開き、細いメーターで音を拾えているかを見せる。30秒で自動終了
+        const micTestEl = document.getElementById('micTest');
+        const micTestButton = document.getElementById('micTestButton');
+        const micTestCanvas = document.getElementById('micTestCanvas');
+        const micTestCtx = micTestCanvas.getContext('2d');
+        const micTestHint = document.getElementById('micTestHint');
+        const MIC_TEST_MAX_MS = 30000;
+        let micTestState = null;
+
+        function setMicTestHint(text, kind = '') {
+            micTestHint.textContent = text;
+            micTestHint.className = 'mic-test-hint' + (kind ? ' ' + kind : '');
+        }
+
+        async function startMicTest() {
+            if (micTestState || isRecording) return;
+            if (micDeviceSelect.value === 'none') {
+                setMicTestHint('マイクが「なし」に設定されています', 'warn');
+                return;
+            }
+            micTestButton.disabled = true;
+            setMicTestHint('マイクを準備中...');
+            try {
+                const stream = await withStreamTimeout(
+                    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }),
+                    10000,
+                    'マイクの取得がタイムアウトしました'
+                );
+                const ctx = new AudioContext();
+                const source = ctx.createMediaStreamSource(stream);
+                const hp = ctx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.value = 150;
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 512;
+                analyser.smoothingTimeConstant = 0.7;
+                source.connect(hp);
+                hp.connect(analyser);
+                const state = { stream, ctx, analyser, raf: 0, win: null, timer: 0, heardFrames: 0, heard: false };
+                micTestState = state;
+
+                micTestEl.classList.add('active');
+                micTestButton.textContent = '■ テスト終了';
+                micTestCanvas.hidden = false;
+                setMicTestHint('話してみてください');
+
+                const loop = () => {
+                    if (micTestState !== state) return;
+                    state.win = uiWindow();
+                    state.raf = state.win.requestAnimationFrame(loop);
+                    drawLevelMeter(analyser, micTestCanvas, micTestCtx, 'red', 'normal', -50, true);
+                    // 環境音を差し引いた表示で、はっきり反応したら「音が入っています」
+                    if ((meterLevels.get(micTestCanvas) || 0) > 0.15) state.heardFrames++;
+                    if (!state.heard && state.heardFrames >= 8) {
+                        state.heard = true;
+                        setMicTestHint('✅ マイクに音が入っています', 'ok');
+                    }
+                };
+                loop();
+                state.timer = setTimeout(() => stopMicTest(true), MIC_TEST_MAX_MS);
+            } catch (err) {
+                console.error('mic test failed', err);
+                setMicTestHint(describeError(err).replace(/^❌\s*/, '⚠️ '), 'warn');
+            } finally {
+                micTestButton.disabled = false;
+            }
+        }
+
+        // byTimeout: 30秒経って自動で終わった場合。音を拾えていなければ注意を出す
+        function stopMicTest(byTimeout = false) {
+            const state = micTestState;
+            if (!state) return;
+            micTestState = null;
+            try { if (state.win && state.raf) state.win.cancelAnimationFrame(state.raf); } catch (e) { /* 閉じたウインドウ */ }
+            clearTimeout(state.timer);
+            stopStream(state.stream);
+            state.ctx.close().catch(() => { });
+            micTestEl.classList.remove('active');
+            micTestButton.textContent = '🎤 マイクテスト';
+            micTestCanvas.hidden = true;
+            if (state.heard) {
+                setMicTestHint('✅ マイクに音が入っていました', 'ok');
+            } else if (byTimeout) {
+                setMicTestHint('⚠️ 音を拾えませんでした。マイクの接続や設定を確認してください', 'warn');
+            } else {
+                setMicTestHint('');
+            }
+        }
+
+        micTestButton.addEventListener('click', () => {
+            if (micTestState) stopMicTest();
+            else startMicTest();
+        });
+        micDeviceSelect.addEventListener('change', () => stopMicTest());
+
+        // 以前の「最近の録画」機能で保存していたデータを消す（機能は削除済み）
+        try { localStorage.removeItem('recordingHistory'); } catch (e) { }
+
+        // 保存中モーダル関連
+        const savingModalOverlay = document.getElementById('savingModalOverlay');
+        const savingSpinner = document.getElementById('savingSpinner');
+        const savingIcon = document.getElementById('savingIcon');
+        const savingModalTitle = document.getElementById('savingModalTitle');
+        const savingModalDesc = document.getElementById('savingModalDesc');
+        const savingModalInfo = document.getElementById('savingModalInfo');
+
+        // ===== 復元用の保存（IndexedDB） =====
+        // 録画データを保存先ファイルと同時にブラウザ内(PCのローカルディスク)にも書き込み、
+        // ブラウザが意図せず終了した場合に次回起動時に復元できるようにする。
+        // 保存先ファイルは保存確定(close)まで一時ファイル(.crswap)のままのため、
+        // 途中で落ちるとファイル側には何も残らないことがある。
+        // 正常に保存が確定したら消去する。
+        let dbPromise = null;
+
+        // 接続は1回だけ開いて使い回す（毎秒開き直さない）
+        function initDB() {
+            if (!dbPromise) {
+                dbPromise = new Promise((resolve, reject) => {
+                    const request = indexedDB.open('VideoRecorderDB', 1);
+                    request.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('chunks')) db.createObjectStore('chunks', { autoIncrement: true });
+                        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+                    };
+                    request.onsuccess = (e) => {
+                        const db = e.target.result;
+                        db.onclose = () => { dbPromise = null; };
+                        resolve(db);
+                    };
+                    request.onerror = () => { dbPromise = null; reject(request.error); };
+                });
+            }
+            return dbPromise;
+        }
+
+        function txDone(tx) {
+            return new Promise((resolve, reject) => {
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+                tx.onabort = () => reject(tx.error || new Error('transaction aborted'));
+            });
+        }
+
+        let chunkBackupDisabled = false;
+
+        function disableChunkBackup(err) {
+            if (chunkBackupDisabled) return;
+            console.error('chunk backup failed, disabling further backups', err);
+            chunkBackupDisabled = true;
+            if (isRecording) {
+                statusText.textContent = err && err.name === 'QuotaExceededError'
+                    ? '⚠️ PCの空き容量不足のため、復元用の保存を停止しました（録画は継続中）'
+                    : '⚠️ 復元用の保存を停止しました（録画は継続中）';
+            }
+        }
+
+        async function saveChunk(chunk) {
+            if (chunkBackupDisabled) return;
+            try {
+                const db = await initDB();
+                const tx = db.transaction('chunks', 'readwrite');
+                tx.objectStore('chunks').add(chunk);
+                // 容量不足(QuotaExceededError)は abort として通知される
+                txDone(tx).catch(disableChunkBackup);
+            } catch (err) {
+                disableChunkBackup(err);
+            }
+        }
+
+        async function setMeta(key, value) {
+            const db = await initDB();
+            const tx = db.transaction('meta', 'readwrite');
+            tx.objectStore('meta').put(value, key);
+            return txDone(tx);
+        }
+
+        async function getMeta(key) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction('meta', 'readonly');
+                const req = tx.objectStore('meta').get(key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function getAllChunks() {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction('chunks', 'readonly');
+                const req = tx.objectStore('chunks').getAll();
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function countChunks() {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction('chunks', 'readonly');
+                const req = tx.objectStore('chunks').count();
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function clearDB() {
+            const db = await initDB();
+            const tx = db.transaction(['chunks', 'meta'], 'readwrite');
+            tx.objectStore('chunks').clear();
+            tx.objectStore('meta').clear();
+            return txDone(tx);
+        }
+
+        formatSelect.addEventListener('change', () => {
+            localStorage.setItem('preferredFormat', formatSelect.value);
+        });
+
+        qualitySelect.addEventListener('change', () => {
+            localStorage.setItem('preferredQuality', qualitySelect.value);
+        });
+
+        resolutionSelect.addEventListener('change', () => {
+            localStorage.setItem('preferredResolution', resolutionSelect.value);
+        });
+
+        fpsSelect.addEventListener('change', () => {
+            localStorage.setItem('preferredFps', fpsSelect.value);
+        });
+
+        micDeviceSelect.addEventListener('change', () => {
+            localStorage.setItem('preferredMicMode', micDeviceSelect.value);
+        });
+
+        function checkBrowserSupport() {
+            const support = {
+                mediaRecorder: !!window.MediaRecorder,
+                getDisplayMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia),
+                saveFilePicker: 'showSaveFilePicker' in window,
+                mp4: false,
+                webm: false
+            };
+            if (support.mediaRecorder) {
+                support.mp4 = ['video/mp4;codecs=h264,aac', 'video/mp4']
+                    .some(t => MediaRecorder.isTypeSupported(t));
+                support.webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+                    .some(t => MediaRecorder.isTypeSupported(t));
+            }
+            return support;
+        }
+
+        function applyBrowserSupport() {
+            const support = checkBrowserSupport();
+            const mp4Option = formatSelect.querySelector('option[value="mp4"]');
+            const webmOption = formatSelect.querySelector('option[value="webm"]');
+
+            if (!support.mp4 && mp4Option) {
+                mp4Option.disabled = true;
+                mp4Option.textContent = 'MP4 (非対応)';
+            }
+            if (!support.webm && webmOption) {
+                webmOption.disabled = true;
+                webmOption.textContent = 'WebM (非対応)';
+            }
+            if (formatSelect.selectedOptions[0] && formatSelect.selectedOptions[0].disabled) {
+                if (support.mp4) formatSelect.value = 'mp4';
+                else if (support.webm) formatSelect.value = 'webm';
+            }
+
+            const canRecord = support.mediaRecorder && support.getDisplayMedia && support.saveFilePicker && (support.mp4 || support.webm);
+
+            if (!canRecord) {
+                recordButton.disabled = true;
+                formatSelect.disabled = true;
+                qualitySelect.disabled = true;
+                resolutionSelect.disabled = true;
+                fpsSelect.disabled = true;
+                micDeviceSelect.disabled = true;
+                statusText.classList.add('unsupported');
+                if (!support.mediaRecorder || !support.getDisplayMedia) {
+                    statusText.textContent = '❌ お使いのブラウザは画面録画に対応していません（更新してください）';
+                } else if (!support.saveFilePicker) {
+                    statusText.textContent = '❌ お使いのブラウザはファイル保存に対応していません（更新してください）';
+                } else {
+                    statusText.textContent = '❌ お使いのブラウザは動画録画形式（MP4/WebM）に対応していません';
+                }
+            }
+            return canRecord;
+        }
+
+        window.onload = async function () {
+            const savedFormat = localStorage.getItem('preferredFormat') || 'mp4';
+            formatSelect.value = savedFormat;
+
+            const savedQuality = localStorage.getItem('preferredQuality') || 'standard';
+            qualitySelect.value = savedQuality;
+
+            const validResolutions = ['original', '1080p', '720p'];
+            const savedResolution = localStorage.getItem('preferredResolution');
+            resolutionSelect.value = validResolutions.includes(savedResolution) ? savedResolution : 'original';
+
+            const validFps = ['30', '15', '5'];
+            const savedFps = localStorage.getItem('preferredFps');
+            fpsSelect.value = validFps.includes(savedFps) ? savedFps : '30';
+
+            const savedMicMode = localStorage.getItem('preferredMicMode') || 'on';
+            micDeviceSelect.value = savedMicMode;
+
+            const browserSupported = applyBrowserSupport();
+            if (!browserSupported) return;
+
+            await checkRecovery();
+        };
+
+        // ===== 復元の案内 =====
+        const recoveryOverlay = document.getElementById('recoveryOverlay');
+        const recoveryTitle = document.getElementById('recoveryTitle');
+        const recoveryDesc = document.getElementById('recoveryDesc');
+        const recoveryInfo = document.getElementById('recoveryInfo');
+        const recoverySaveButton = document.getElementById('recoverySaveButton');
+        const recoveryLaterButton = document.getElementById('recoveryLaterButton');
+        const recoveryDiscardButton = document.getElementById('recoveryDiscardButton');
+        const recoveryPendingBadge = document.getElementById('recoveryPendingBadge');
+        let pendingRecovery = null; // { fileName, mimeType, startedAt, chunkCount }
+
+        function formatDateTime(ms) {
+            const d = new Date(ms);
+            const p = n => n.toString().padStart(2, '0');
+            return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+        }
+
+        // 「20261210_101500_定例会議.mp4」→「20261210_101500_定例会議_復元.mp4」
+        function recoveredFileName(name, ext) {
+            const dot = name.lastIndexOf('.');
+            const base = dot > 0 ? name.slice(0, dot) : name;
+            const suffix = dot > 0 ? name.slice(dot) : `.${ext}`;
+            return `${base}${base.endsWith('_') ? '' : '_'}復元${suffix}`;
+        }
+
+        async function checkRecovery() {
+            try {
+                // 他のタブで録画中なら、そのタブの復元用データなので触らない
+                if (isLockHeldByOtherTab(readLock())) return;
+                if (!(await getMeta('isRecording'))) return;
+                const chunkCount = await countChunks();
+                if (chunkCount === 0) {
+                    await clearDB();
+                    return;
+                }
+                const mimeType = await getMeta('mimeType') || 'video/webm';
+                const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+                pendingRecovery = {
+                    fileName: await getMeta('fileName') || `recovered_recording.${ext}`,
+                    mimeType,
+                    ext,
+                    startedAt: await getMeta('startedAt'),
+                    chunkCount
+                };
+                showRecoveryDialog('前回の録画が途中で終了していました', 'ブラウザが途中で終了したため、録画データが保存されていません。復元して保存できます。');
+            } catch (err) {
+                console.error('recovery check failed', err);
+            }
+        }
+
+        function showRecoveryDialog(title, desc) {
+            if (!pendingRecovery) return;
+            recoveryTitle.textContent = title;
+            recoveryDesc.textContent = desc;
+            // 録画時間はチャンク数(1秒ごと)からおおよそ求める
+            const sec = pendingRecovery.chunkCount;
+            const len = sec >= 3600
+                ? `${Math.floor(sec / 3600)}時間${Math.floor(sec % 3600 / 60)}分`
+                : `${Math.floor(sec / 60)}分${sec % 60}秒`;
+            const started = pendingRecovery.startedAt ? `${formatDateTime(pendingRecovery.startedAt)} 開始・` : '';
+            recoveryInfo.textContent = `${started}約${len}（${pendingRecovery.fileName}）`;
+            recoverySaveButton.disabled = false;
+            recoveryDiscardButton.disabled = false;
+            recoveryLaterButton.disabled = false;
+            recoveryPendingBadge.classList.remove('active');
+            recoveryOverlay.style.display = 'flex';
+            const overlayWin = recoveryOverlay.ownerDocument.defaultView || window;
+            overlayWin.requestAnimationFrame(() => recoveryOverlay.classList.add('active'));
+        }
+
+        function hideRecoveryDialog() {
+            recoveryOverlay.classList.remove('active');
+            recoveryOverlay.style.display = 'none';
+            recoveryPendingBadge.classList.toggle('active', !!pendingRecovery);
+        }
+
+        async function saveRecoveredFile() {
+            if (!pendingRecovery) return;
+            const { fileName, mimeType, ext } = pendingRecovery;
+            recoverySaveButton.disabled = true;
+            recoveryDiscardButton.disabled = true;
+            recoveryLaterButton.disabled = true;
+            try {
+                // ファイル選択はクリック直後に開く必要があるため、データ読み出しより先に行う
+                const handle = await pickSaveFile({
+                    suggestedName: recoveredFileName(fileName, ext),
+                    types: [{ description: ext === 'mp4' ? 'MP4 Video' : 'WebM Video', accept: { [`video/${ext}`]: [`.${ext}`] } }]
+                });
+                recoveryDesc.textContent = '復元したファイルを書き込み中です。完了までこのタブを閉じないでください...';
+                const chunks = await getAllChunks();
+                if (ext === 'mp4' && chunks.length > 0) {
+                    // 通常の保存と同じく、タイトルと長さを書き込む
+                    const { blob: first, header } = await prepareMp4FirstChunk(chunks[0], await getMeta('title'));
+                    const seconds = await mp4DurationFromLastChunk(header, chunks[chunks.length - 1]);
+                    if (header && seconds) {
+                        const bytes = new Uint8Array(await first.arrayBuffer());
+                        for (const p of mp4DurationPatches(header, seconds)) bytes.set(p.data, p.position);
+                        chunks[0] = new Blob([bytes]);
+                    } else {
+                        chunks[0] = first;
+                    }
+                }
+                const blob = new Blob(chunks, { type: mimeType });
+                const writable = await handle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                await clearDB();
+                pendingRecovery = null;
+                recoveryTitle.textContent = '✅ 復元して保存しました';
+                recoveryDesc.textContent = `${handle.name}（${(blob.size / (1024 * 1024)).toFixed(1)} MB）`;
+                setTimeout(hideRecoveryDialog, 2500);
+            } catch (err) {
+                recoverySaveButton.disabled = false;
+                recoveryDiscardButton.disabled = false;
+                recoveryLaterButton.disabled = false;
+                if (err && err.name === 'AbortError') return; // 保存先の選択をキャンセル
+                console.error('recovery save failed', err);
+                recoveryDesc.textContent = `保存に失敗しました（${err && err.name ? err.name : 'エラー'}）。別の保存先でもう一度お試しください。`;
+            }
+        }
+
+        recoverySaveButton.addEventListener('click', saveRecoveredFile);
+        recoveryLaterButton.addEventListener('click', hideRecoveryDialog);
+        recoveryPendingBadge.addEventListener('click', () => showRecoveryDialog('復元できる録画データがあります', '前回保存されなかった録画データです。復元して保存できます。'));
+        recoveryDiscardButton.addEventListener('click', async () => {
+            if (!confirm('復元用の録画データを破棄します。元に戻せません。よろしいですか？')) return;
+            try { await clearDB(); } catch (err) { console.error(err); }
+            pendingRecovery = null;
+            hideRecoveryDialog();
+        });
+
+        // 録画中だけでなく、ファイル書き込み中（isSaving）もタブクローズをブロックする
+        window.addEventListener('beforeunload', (e) => {
+            if (isRecording || isSaving) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // 保存中モーダル表示制御
+        function showSavingModal(fileSizeBytes) {
+            isSaving = true;
+            savingModalOverlay.style.display = 'flex';
+            // 前面表示中は保存中画面がPiPウインドウ側にあるため、そちらのrAFを使う
+            // （元タブが背面だと元タブのrAFは動かず、透明のまま表示されなくなる）
+            const overlayWin = savingModalOverlay.ownerDocument.defaultView || window;
+            overlayWin.requestAnimationFrame(() => savingModalOverlay.classList.add('active'));
+            savingSpinner.style.display = 'block';
+            savingIcon.style.display = 'none';
+            savingModalTitle.textContent = '録画ファイルを保存中...';
+            savingModalDesc.innerHTML = '長時間録画の場合、保存処理に数十秒かかることがあります。<br><strong style="color: #ff4757; font-size: 1.05em;">⚠️ 保存完了まで、このタブやブラウザを絶対に閉じないでください。</strong>';
+            const mb = (fileSizeBytes / (1024 * 1024)).toFixed(1);
+            savingModalInfo.innerHTML = `<span class="saving-info-label">保存データ量: </span>${mb} MB`;
+        }
+
+        function hideSavingModal(isSuccess, message) {
+            if (isSuccess) {
+                savingSpinner.style.display = 'none';
+                savingIcon.style.display = 'block';
+                savingIcon.textContent = '✅';
+                savingModalTitle.textContent = '保存が完了しました！';
+                savingModalDesc.innerHTML = '<span style="color: #2ed573; font-weight: bold;">ファイルが正常に出力されました。</span><br>このタブを閉じても安全です。';
+                setTimeout(() => {
+                    savingModalOverlay.classList.remove('active');
+                    setTimeout(() => {
+                        savingModalOverlay.style.display = 'none';
+                        isSaving = false;
+                    }, 300);
+                }, 1500);
+            } else {
+                savingSpinner.style.display = 'none';
+                savingIcon.style.display = 'block';
+                savingIcon.textContent = '⚠️';
+                savingModalTitle.textContent = '保存エラー';
+                savingModalDesc.innerHTML = `<span style="color: #ff4757;">${message || '保存中にエラーが発生しました'}</span>`;
+                setTimeout(() => {
+                    savingModalOverlay.classList.remove('active');
+                    setTimeout(() => {
+                        savingModalOverlay.style.display = 'none';
+                        isSaving = false;
+                    }, 300);
+                }, 3000);
+            }
+        }
+
+        // プレビュー省電力モード（4Kデコード・レンダリング負荷を一時的にゼロにする）
+        function setPreviewEcoMode(enabled) {
+            isPreviewEcoMode = enabled;
+            if (enabled) {
+                previewVideo.style.display = 'none';
+                try { previewVideo.pause(); } catch (e) {}
+                previewEcoOverlay.style.display = 'flex';
+                previewToggleBtn.textContent = '🌱 省電力中 (クリックで表示)';
+                previewToggleBtn.title = 'プレビューを再開します';
+            } else {
+                previewVideo.style.display = 'block';
+                try { previewVideo.play().catch(() => {}); } catch (e) {}
+                previewEcoOverlay.style.display = 'none';
+                previewToggleBtn.textContent = '👁️ プレビュー表示中';
+                previewToggleBtn.title = 'プレビューを非表示にしてCPU負荷を軽減';
+            }
+        }
+
+        previewToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPreviewEcoMode(!isPreviewEcoMode);
+        });
+
+        previewEcoOverlay.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPreviewEcoMode(false);
+        });
+
+        function updateTimer() {
+            if (!recordingStartTime || isPaused) return;
+            const now = new Date();
+            const elapsed = Math.max(0, Math.floor((now - recordingStartTime - totalPausedTime) / 1000));
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor(elapsed % 3600 / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            // 1時間未満は「分:秒」、1時間以上は「時:分:秒」
+            const text = hours > 0 ? `${hours}:${minutes}:${seconds}` : `${minutes}:${seconds}`;
+            timerElement.classList.toggle('long', hours > 0);
+            if (timerElement.textContent !== text) timerElement.textContent = text;
+        }
+
+        function updateFileSizeDisplay() {
+            if (totalRecordedBytes < 1024 * 1024) {
+                fileSizeElement.textContent = `${Math.round(totalRecordedBytes / 1024)} KB`;
+            } else {
+                fileSizeElement.textContent = `${Math.round(totalRecordedBytes / (1024 * 1024))} MB`;
+            }
+        }
+
+        // ラベルは「文字 アイコン 補足」に分け、コンパクト表示ではアイコンだけを見せる。
+        // aria-label(＝UI Automationのボタン名)は従来と同じ文字列を保つこと
+        // （MicMute が「マイク音声 🎤」「マイク音声 🔇 (MUTE)」で探して押すため）
+        // state: 'ON' / 'OFF' / ''（マイクなし等）。見出しの ON・OFF 表示
+        function setVisualizerLabel(box, label, text, icon, suffix, state = '') {
+            label.querySelector('.vl-text').textContent = text;
+            label.querySelector('.vl-icon').textContent = icon;
+            label.querySelector('.vl-suffix').textContent = suffix;
+            const stateEl = label.querySelector('.vl-state');
+            stateEl.textContent = state;
+            stateEl.className = 'vl-state' + (state ? ' ' + state.toLowerCase() : '');
+            box.setAttribute('aria-label', `${text} ${icon}${suffix}`);
+            box.title = `${text}${suffix}（クリックでミュート切替）`;
+        }
+
+        function updateMuteUI() {
+            if (micDisabledForSession) {
+                setVisualizerLabel(micBox, micLabel, "マイクなし", "🚫", "");
+                micBox.classList.remove('muted');
+                micBox.classList.add('unavailable');
+            } else if (isMicMuted) {
+                setVisualizerLabel(micBox, micLabel, "マイク音声", "🔇", " (MUTE)", "OFF");
+                micBox.classList.remove('unavailable');
+                micBox.classList.add('muted');
+            } else {
+                setVisualizerLabel(micBox, micLabel, "マイク音声", "🎤", "", "ON");
+                micBox.classList.remove('muted');
+                micBox.classList.remove('unavailable');
+            }
+
+            if (sysDisabledForSession) {
+                setVisualizerLabel(sysBox, sysLabel, "システム音声なし", "🚫", "");
+                sysBox.classList.remove('muted');
+                sysBox.classList.add('unavailable');
+            } else if (isSysMuted) {
+                setVisualizerLabel(sysBox, sysLabel, "システム音声", "🔇", " (MUTE)", "OFF");
+                sysBox.classList.remove('unavailable');
+                sysBox.classList.add('muted');
+            } else {
+                setVisualizerLabel(sysBox, sysLabel, "システム音声", "🔊", "", "ON");
+                sysBox.classList.remove('muted');
+                sysBox.classList.remove('unavailable');
+            }
+        }
+
+        function updatePauseButtonUI() {
+            pauseIcon.textContent = isPaused ? '▶' : '⏸';
+        }
+
+        function togglePause() {
+            if (!isRecording || !mediaRecorder) return;
+            if (mediaRecorder.state === 'recording') {
+                mediaRecorder.pause();
+                isPaused = true;
+                pauseStartTime = Date.now();
+                if (timerInterval) clearInterval(timerInterval);
+                previewWrapper.classList.add('paused');
+                statusText.textContent = '⏸ 録画一時停止中';
+                setFavicon('DesktopRec_LightGreen.ico');
+                setPausedBodyClass(true);
+            } else if (mediaRecorder.state === 'paused') {
+                mediaRecorder.resume();
+                isPaused = false;
+                totalPausedTime += (Date.now() - pauseStartTime);
+                timerInterval = setInterval(updateTimer, 1000);
+                previewWrapper.classList.remove('paused');
+                statusText.textContent = '録画中...';
+                setFavicon('DesktopRec_Red.ico');
+                setPausedBodyClass(false);
+            }
+            updatePauseButtonUI();
+            updateRecTitle();
+        }
+
+        previewWrapper.addEventListener('click', (e) => {
+            if (e.target.closest('#previewToggleBtn') || e.target.closest('#previewEcoOverlay')) {
+                return;
+            }
+            togglePause();
+        });
+
+        pauseButton.addEventListener('click', togglePause);
+
+        micBox.addEventListener('click', () => {
+            if (!audioContext || micDisabledForSession) return;
+            isMicMuted = !isMicMuted;
+            if (micGainNode && audioContext) {
+                micGainNode.gain.setValueAtTime(isMicMuted ? 0 : 1, audioContext.currentTime);
+            }
+            updateMuteUI();
+        });
+
+        sysBox.addEventListener('click', () => {
+            if (!audioContext || sysDisabledForSession) return;
+            isSysMuted = !isSysMuted;
+            if (sysGainNode && audioContext) {
+                sysGainNode.gain.setValueAtTime(isSysMuted ? 0 : 1, audioContext.currentTime);
+            }
+            updateMuteUI();
+        });
+
+        function showPreviewUI() {
+            previewWrapper.classList.add('active');
+            previewVideo.classList.add('active');
+            visualizerContainer.classList.remove('hidden');
+            mainContainer.classList.add('expanded');
+            if (!animationId) drawVisualizers();
+        }
+
+        function startRecording() {
+            isRecording = true;
+            acquireWakeLock();
+            isPaused = false;
+            recordingStartTime = new Date();
+            totalPausedTime = 0;
+            previewWrapper.classList.remove('paused');
+            updatePauseButtonUI();
+            totalRecordedBytes = 0;
+            chunkBackupDisabled = false;
+            updateFileSizeDisplay();
+            formatSelect.disabled = true;
+            qualitySelect.disabled = true;
+            resolutionSelect.disabled = true;
+            fpsSelect.disabled = true;
+            micDeviceSelect.disabled = true;
+            setFavicon('DesktopRec_Red.ico');
+            setRecordingBodyClass(true);
+            recordButton.classList.add('recording');
+            recordIcon.textContent = '■';
+            pauseButton.classList.add('active');
+            statusText.textContent = '録画中...';
+            statusDot.classList.add('recording');
+            timerElement.classList.add('active');
+            fileSizeElement.classList.add('active');
+            showPreviewUI();
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            releaseWakeLock();
+            setPausedBodyClass(false);
+            isPaused = false;
+            updateRecTitle();
+            totalPausedTime = 0;
+            setPreviewEcoMode(false);
+            previewWrapper.classList.remove('paused');
+            isMicMuted = false;
+            isSysMuted = false;
+            micDisabledForSession = false;
+            sysDisabledForSession = false;
+            updateMuteUI();
+            formatSelect.disabled = false;
+            qualitySelect.disabled = false;
+            resolutionSelect.disabled = false;
+            fpsSelect.disabled = false;
+            micDeviceSelect.disabled = false;
+            document.title = 'R';
+            setFavicon('DesktopRec_Blue.ico');
+            setRecordingBodyClass(false);
+            recordButton.classList.remove('recording');
+            recordButton.classList.remove('warning');
+            recordIcon.textContent = '●';
+            pauseButton.classList.remove('active');
+            statusText.textContent = '処理中...';
+            statusDot.classList.remove('recording');
+            timerElement.classList.remove('active');
+            fileSizeElement.classList.remove('active');
+            mainContainer.classList.remove('expanded');
+            previewWrapper.classList.remove('active');
+            previewVideo.classList.remove('active');
+            previewVideo.srcObject = null;
+            visualizerContainer.classList.add('hidden');
+            if (timerInterval) clearInterval(timerInterval);
+            if (backgroundUpdateInterval) { clearInterval(backgroundUpdateInterval); backgroundUpdateInterval = null; }
+            cancelDraw();
+            clearCanvas(micCtx, micCanvas);
+            clearCanvas(sysCtx, sysCanvas);
+            releaseMediaResources();
+        }
+
+        function clearCanvas(ctx, canvas) {
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function stopStream(stream) {
+            if (!stream) return;
+            try {
+                stream.getTracks().forEach(t => t.stop());
+            } catch (err) {
+                console.error('stream stop error', err);
+            }
+        }
+
+        // マイク/画面/ミキサーの全キャプチャを解放する。
+        // マイクトラックを停止し忘れるとページがデバイスを掴んだままになり、
+        // 他アプリ(Teams/Meet等)のマイクが無音化したり、次回のgetUserMediaが
+        // 返ってこなくなるため、正常停止・エラー・キャンセルの全経路から必ず通すこと。
+        function releaseMediaResources() {
+            stopStream(micStream);
+            micStream = null;
+            stopStream(displayStream);
+            displayStream = null;
+            if (audioDestination) {
+                stopStream(audioDestination.stream);
+                audioDestination = null;
+            }
+            if (audioContext && audioContext.state !== 'closed') {
+                audioContext.close().catch(err => console.error('audioContext close error', err));
+            }
+            audioContext = null;
+            micAnalyser = null;
+            sysAnalyser = null;
+            micGainNode = null;
+            sysGainNode = null;
+        }
+
+        // タイムアウト後に遅れて解決した場合もストリームを取り漏らさず停止する
+        function withStreamTimeout(promise, ms, timeoutMessage) {
+            let timedOut = false;
+            promise.then(
+                stream => { if (timedOut) stopStream(stream); },
+                () => { /* タイムアウト確定後の遅延エラーは無視 */ }
+            );
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    timedOut = true;
+                    const err = new Error(timeoutMessage);
+                    err.name = 'TimeoutError';
+                    reject(err);
+                }, ms);
+                promise.then(
+                    stream => { clearTimeout(timer); resolve(stream); },
+                    err => { clearTimeout(timer); reject(err); }
+                );
+            });
+        }
+
+        function isCaptureStartTimeoutError(err) {
+            return !!(err && err.name === 'AbortError' && err.message && /timeout starting video source/i.test(err.message));
+        }
+
+        // Chromeは稀に「共有元は選択できたがキャプチャの初期化に失敗する」
+        // (AbortError: Timeout starting video source)ことがある。これはOS側の
+        // キャプチャ機能の一時的な混雑が原因であることが多く、多くの場合
+        // すぐに再試行すると成功するため、自動で数回だけ再試行する。
+        // 再試行のたびに画面/ウィンドウの選択ダイアログが再度表示される。
+        async function requestDisplayMediaWithRetry(options, retries = 2) {
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    return await navigator.mediaDevices.getDisplayMedia(options);
+                } catch (err) {
+                    if (!isCaptureStartTimeoutError(err) || attempt >= retries) throw err;
+                    console.warn(`getDisplayMedia: capture start timeout, retrying (${attempt + 1}/${retries})`, err);
+                    statusText.textContent = `⚠️ 画面キャプチャの開始に失敗しました。再試行しています... (${attempt + 1}/${retries})`;
+                    await new Promise(r => setTimeout(r, 300));
+                }
+            }
+        }
+
+        // 描画ループはUIが置かれているウインドウのrAFで回す
+        // （前面表示中は元タブが背面でもPiPウインドウ側で描画が続く）
+        function scheduleDraw() {
+            animWindow = uiWindow();
+            animationId = animWindow.requestAnimationFrame(drawVisualizers);
+        }
+
+        function cancelDraw() {
+            if (animationId) {
+                try { (animWindow || window).cancelAnimationFrame(animationId); } catch (e) { /* 閉じたウインドウ */ }
+                animationId = null;
+            }
+        }
+
+        function restartDrawIfRecording() {
+            cancelDraw();
+            // ウインドウが変わるとrAFのtimestampの基準も変わるためリセットする
+            lastVisualizerDrawTime = 0;
+            if (isRecording) drawVisualizers();
+        }
+
+        function ensureCanvasSize(canvas, width, height) {
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+        }
+
+        function drawVisualizers(timestamp) {
+            scheduleDraw();
+            // 25fpsに間引き（timestampが巻き戻った＝別ウインドウのrAFに移った場合は描画する）
+            if (timestamp && timestamp >= lastVisualizerDrawTime && (timestamp - lastVisualizerDrawTime < VISUALIZER_INTERVAL_MS)) {
+                return;
+            }
+            lastVisualizerDrawTime = timestamp || 0;
+            updateTimer();
+
+            const micState = micDisabledForSession ? 'unavailable' : isMicMuted ? 'muted' : isPaused ? 'paused' : 'normal';
+            const sysState = sysDisabledForSession ? 'unavailable' : isSysMuted ? 'muted' : isPaused ? 'paused' : 'normal';
+
+            // 大きい画面・小さい画面とも、横長の細いレベルメーターで表示する
+            // （マイクは環境音を差し引いて表示。録音される音には影響しない）
+            drawLevelMeter(micAnalyser, micCanvas, micCtx, 'red', micState, -50, true);
+            drawLevelMeter(sysAnalyser, sysCanvas, sysCtx, 'green_orange', sysState, -60);
+        }
+
+        function segmentColor(colorMode, ratio) {
+            if (colorMode === 'green_orange') {
+                if (ratio > 0.8) return '#ff4757';
+                if (ratio > 0.5) return '#ffa502';
+                return '#2ed573';
+            }
+            if (ratio > 0.8) return '#fffa65';
+            if (ratio > 0.5) return '#ffa502';
+            return '#ff4757';
+        }
+
+        // コンパクト表示用：横一本のセグメント式レベルメーター
+        const meterLevels = new WeakMap();
+        let meterBuffer = null;
+
+        const meterNoiseFloors = new WeakMap();
+
+        function drawLevelMeter(analyser, canvas, ctx, colorMode, state, gateDb, adaptive = false) {
+            if (!canvas.clientWidth || !canvas.clientHeight) return;
+            const dpr = (canvas.ownerDocument.defaultView || window).devicePixelRatio || 1;
+            const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+            const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+            ensureCanvasSize(canvas, w, h);
+
+            const dimmed = state !== 'normal';
+            ctx.fillStyle = dimmed ? '#1a1a1a' : '#111';
+            ctx.fillRect(0, 0, w, h);
+
+            const drawCaption = (text, color) => {
+                ctx.fillStyle = color;
+                // メーターが細い場合は文字を縮めて収める
+                let size = Math.round(h * 0.62);
+                ctx.font = `bold ${size}px sans-serif`;
+                const textWidth = ctx.measureText(text).width;
+                if (textWidth > w - 4 * dpr) {
+                    size = Math.max(6 * dpr, Math.floor(size * (w - 4 * dpr) / textWidth));
+                    ctx.font = `bold ${size}px sans-serif`;
+                }
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, w / 2, h / 2 + dpr * 0.5);
+            };
+
+            if (state === 'unavailable') {
+                drawCaption('なし', '#666666');
+                return;
+            }
+
+            // 時間波形のピークをdBに変換し、-60dB〜0dB を 0〜1 に割り当てる
+            let target = 0;
+            // ミュート（OFF）中は録音されないので、メーターは動かさない
+            if (analyser && state !== 'muted') {
+                if (!meterBuffer || meterBuffer.length !== analyser.fftSize) meterBuffer = new Uint8Array(analyser.fftSize);
+                analyser.getByteTimeDomainData(meterBuffer);
+                let peak = 0;
+                for (let i = 0; i < meterBuffer.length; i++) {
+                    const v = Math.abs(meterBuffer[i] - 128);
+                    if (v > peak) peak = v;
+                }
+                const db = peak > 0 ? 20 * Math.log10(peak / 128) : -Infinity;
+                if (adaptive) {
+                    // マイク：鳴り続けている環境音の大きさ（dB）を覚え、それより 6dB 以上大きい音だけを、
+                    // 0 から滑らかに表示する（反応し始めでいきなり 1/4 まで点かないように）
+                    if (!dimmed && Number.isFinite(db)) {
+                        const f = meterNoiseFloors.get(analyser);
+                        meterNoiseFloors.set(analyser, f === undefined || db < f ? db : f + 0.03); // ≒ 0.75dB/秒で上がる
+                    }
+                    const floor = meterNoiseFloors.get(analyser);
+                    const gate = Math.max(gateDb, floor === undefined ? gateDb : floor + 6);
+                    if (db > gate) target = Math.min(1, (db - gate) / Math.max(20, -gate));
+                } else if (db > gateDb) {
+                    target = Math.min(1, Math.max(0, (db + 60) / 60));
+                }
+            }
+            // 上がりは即時、下がりはゆっくり（25fps描画に合わせた減衰量）
+            const prev = meterLevels.get(canvas) || 0;
+            const level = Math.max(target, prev - 0.06);
+            meterLevels.set(canvas, level);
+
+            const segW = 3 * dpr;
+            const gap = 1 * dpr;
+            const count = Math.max(1, Math.floor((w + gap) / (segW + gap)));
+            const active = Math.round(level * count);
+            const padY = Math.round(2 * dpr);
+            for (let i = 0; i < count; i++) {
+                if (i < active) {
+                    ctx.fillStyle = dimmed ? '#777777' : segmentColor(colorMode, i / count);
+                } else {
+                    ctx.fillStyle = dimmed ? '#2d2d2d' : '#222';
+                }
+                ctx.fillRect(i * (segW + gap), padY, segW, h - padY * 2);
+            }
+
+            if (state === 'muted') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                ctx.fillRect(0, 0, w, h);
+                drawCaption('MUTE', '#cccccc');
+            } else if (state === 'paused') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                ctx.fillRect(0, 0, w, h);
+                drawCaption('PAUSE', '#cccccc');
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!isRecording) return;
+            if (!document.hidden) acquireWakeLock();
+            if (document.hidden) {
+                // 前面表示中はPiPウインドウ側で描画を続ける
+                if (!pipWindow) cancelDraw();
+                if (!backgroundUpdateInterval) {
+                    backgroundUpdateInterval = setInterval(() => {
+                        updateTimer();
+                        updateFileSizeDisplay();
+                    }, 1000);
+                }
+            } else {
+                if (backgroundUpdateInterval) { clearInterval(backgroundUpdateInterval); backgroundUpdateInterval = null; }
+                if (!animationId) restartDrawIfRecording();
+            }
+        });
+
+        // ===== 録画画面の左右の仕切り =====
+        // 操作パネルの幅を「中身の幅に対する割合」で覚え、次回以降も同じ割合で表示する。
+        // 最小幅（左200px・右320px）は CSS の clamp で守る
+        const paneSplitter = document.getElementById('paneSplitter');
+        const SPLIT_RATIO_KEY = 'controlsPaneRatio';
+
+        function applySplitRatio(ratio) {
+            if (ratio == null) {
+                mainContainer.classList.remove('split-custom');
+                mainContainer.style.removeProperty('--controls-w');
+                return;
+            }
+            mainContainer.style.setProperty('--controls-w', `${(ratio * 100).toFixed(2)}%`);
+            mainContainer.classList.add('split-custom');
+        }
+
+        function containerContentBox() {
+            const view = mainContainer.ownerDocument.defaultView || window;
+            const cs = view.getComputedStyle(mainContainer);
+            const rect = mainContainer.getBoundingClientRect();
+            const left = rect.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+            const width = rect.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+                - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            return { left, width: Math.max(1, width) };
+        }
+
+        function currentSplitRatio() {
+            const panel = mainContainer.querySelector('.controls-panel');
+            return panel.getBoundingClientRect().width / containerContentBox().width;
+        }
+
+        function saveSplitRatio(ratio) {
+            try { localStorage.setItem(SPLIT_RATIO_KEY, ratio.toFixed(4)); } catch (e) { /* 保存できなくても続ける */ }
+        }
+
+        (() => {
+            const saved = parseFloat(localStorage.getItem(SPLIT_RATIO_KEY));
+            if (saved > 0 && saved < 1) applySplitRatio(saved);
+        })();
+
+        paneSplitter.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            const body = paneSplitter.ownerDocument.body;
+            paneSplitter.setPointerCapture(e.pointerId);
+            paneSplitter.classList.add('dragging');
+            body.classList.add('split-dragging');
+            let ratio = null;
+            const onMove = (ev) => {
+                const box = containerContentBox();
+                ratio = Math.min(0.9, Math.max(0.05, (ev.clientX - box.left) / box.width));
+                applySplitRatio(ratio);
+            };
+            const onEnd = () => {
+                paneSplitter.removeEventListener('pointermove', onMove);
+                paneSplitter.removeEventListener('pointerup', onEnd);
+                paneSplitter.removeEventListener('pointercancel', onEnd);
+                paneSplitter.classList.remove('dragging');
+                body.classList.remove('split-dragging');
+                // 最小幅で止まった場合も、実際に表示された幅を覚える
+                if (ratio != null) saveSplitRatio(currentSplitRatio());
+            };
+            paneSplitter.addEventListener('pointermove', onMove);
+            paneSplitter.addEventListener('pointerup', onEnd);
+            paneSplitter.addEventListener('pointercancel', onEnd);
+        });
+
+        // ダブルクリックで元の幅に戻す
+        paneSplitter.addEventListener('dblclick', () => {
+            applySplitRatio(null);
+            try { localStorage.removeItem(SPLIT_RATIO_KEY); } catch (e) { /* 無視 */ }
+        });
+
+        // キーボード（←→）でも調整できるようにする
+        paneSplitter.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            const ratio = Math.min(0.9, Math.max(0.05, currentSplitRatio() + (e.key === 'ArrowRight' ? 0.02 : -0.02)));
+            applySplitRatio(ratio);
+            saveSplitRatio(currentSplitRatio());
+        });
+
+        // ===== 前面表示（Document Picture-in-Picture） =====
+        const PIP_SUPPORTED = 'documentPictureInPicture' in window;
+
+        function updatePipButtonUI() {
+            if (pipWindow) {
+                pipButton.textContent = '↩';
+                pipButton.title = '元のウインドウに戻す';
+            } else {
+                pipButton.textContent = '📌';
+                pipButton.title = '前面表示（常に手前に表示）';
+            }
+            pipButton.setAttribute('aria-label', pipButton.title);
+        }
+
+        function resumePreviewVideo() {
+            if (previewVideo.srcObject && !isPreviewEcoMode) previewVideo.play().catch(() => { });
+        }
+
+        // forDialogs: タイトル入力と保存先の選択のために、十分な大きさで開く
+        //（前回の大きさを引き継がず、指定の大きさで開く）
+        async function openPip({ forDialogs = false } = {}) {
+            if (!PIP_SUPPORTED || pipWindow) return;
+            stopMicTest();
+            let win;
+            try {
+                win = await window.documentPictureInPicture.requestWindow(forDialogs
+                    ? { width: 520, height: 400, preferInitialWindowPlacement: true }
+                    : { width: 360, height: 160 });
+            } catch (err) {
+                console.error('documentPictureInPicture.requestWindow failed', err);
+                statusText.textContent = '⚠️ 前面表示ウインドウを開けませんでした';
+                return;
+            }
+            pipWindow = win;
+
+            // スタイルを複製（メディアクエリはPiPウインドウの大きさで判定される）
+            document.querySelectorAll('style').forEach(node => {
+                win.document.head.appendChild(node.cloneNode(true));
+            });
+            win.document.title = document.title;
+            win.document.documentElement.lang = document.documentElement.lang;
+            win.document.body.classList.add('pip');
+            win.document.documentElement.classList.toggle('theme-dark', darkSchemeQuery.matches);
+            win.document.body.classList.toggle('recording-active', document.body.classList.contains('recording-active'));
+            win.document.body.classList.toggle('paused-active', document.body.classList.contains('paused-active'));
+            setStealth(false);
+
+            win.document.body.appendChild(mainContainer);
+            // 保存中画面も前面表示ウインドウ側に出す
+            win.document.body.appendChild(savingModalOverlay);
+            win.document.body.appendChild(recoveryOverlay);
+            win.document.body.appendChild(titleOverlay);
+            win.document.body.appendChild(noAudioOverlay);
+            pipPlaceholder.classList.add('active');
+            updatePipButtonUI();
+
+            win.addEventListener('pagehide', onPipClosed, { once: true });
+            win.document.addEventListener('visibilitychange', () => {
+                if (win.document.visibilityState === 'visible') acquireWakeLock();
+            });
+            acquireWakeLock();
+
+            resumePreviewVideo();
+            restartDrawIfRecording();
+        }
+
+        function onPipClosed() {
+            if (!pipWindow) return;
+            pipWindow = null;
+            setStealth(false);
+            pipPlaceholder.classList.remove('active');
+            pipPlaceholder.after(mainContainer);
+            document.body.appendChild(savingModalOverlay);
+            document.body.appendChild(recoveryOverlay);
+            const titleWasOpen = titleOverlay.style.display !== 'none';
+            document.body.appendChild(titleOverlay);
+            if (titleWasOpen) titleInput.focus();
+            const noAudioWasOpen = noAudioOverlay.style.display !== 'none';
+            document.body.appendChild(noAudioOverlay);
+            if (noAudioWasOpen) noAudioRetryButton.focus();
+            // 前面表示ウインドウで取得していた画面消灯防止は、元のウインドウで取り直す
+            const closedWin = wakeLockWin && wakeLockWin !== window ? wakeLockWin : null;
+            if (closedWin) {
+                const lock = wakeLock;
+                wakeLock = null;
+                wakeLockWin = null;
+                try { lock.release().catch(() => { }); } catch (e) { /* 閉じたウインドウ側の解除失敗は無視 */ }
+            }
+            acquireWakeLock();
+            updatePipButtonUI();
+            resumePreviewVideo();
+            restartDrawIfRecording();
+        }
+
+        function closePip() {
+            if (pipWindow) pipWindow.close();
+        }
+
+        // 録画表示を隠す（前面表示ウインドウのみ）。録画そのものは続く
+        let stealthMode = false;
+
+        function setStealth(on) {
+            stealthMode = on;
+            if (pipWindow) pipWindow.document.body.classList.toggle('stealth', on);
+            stealthButton.textContent = on ? '⋯' : '🙈';
+            stealthButton.title = on ? '表示を戻す' : '録画表示を隠す（画面共有用）';
+            stealthButton.setAttribute('aria-label', stealthButton.title);
+        }
+
+        stealthButton.addEventListener('click', () => setStealth(!stealthMode));
+
+        if (PIP_SUPPORTED) {
+            pipButton.hidden = false;
+            pipButton.addEventListener('click', () => {
+                if (pipWindow) closePip();
+                else openPip();
+            });
+            pipRestoreButton.addEventListener('click', closePip);
+        }
+
+        // chunk は Blob か、Blob を返す Promise（タイトルを書き込む先頭データ用）。順番どおりに書き込む
+        function queueWrite(chunk) {
+            writeQueue = writeQueue.then(async () => writableStream.write(await chunk)).catch(err => console.error('write error', err));
+            return writeQueue;
+        }
+
+        // ===== MP4 の情報部分（moov）に「タイトル」と「長さ」を書き込む =====
+        // Chrome の MP4 は録画しながら書き出す形式（断片化MP4）で、最初のデータが
+        // 「ftyp + moov（動画の情報部分）」だけになっている。ここに
+        //   ・タイトル（udta/meta/ilst/©nam）… エクスプローラーのプロパティ「タイトル」
+        //   ・長さの入れ物（mvex/mehd）
+        // を足しておき、停止時に mvhd と mehd へ長さを上書きする（エクスプローラーの「長さ」、
+        // プレーヤーのシークバー用）。以降のデータ（moof）は自分の位置を基準にしているため、
+        // moov が大きくなってもずれの影響を受けない
+        function mp4Box(type, ...parts) {
+            const size = 8 + parts.reduce((n, p) => n + p.length, 0);
+            const out = new Uint8Array(size);
+            new DataView(out.buffer).setUint32(0, size);
+            for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+            let off = 8;
+            for (const p of parts) { out.set(p, off); off += p.length; }
+            return out;
+        }
+
+        function mp4TitleBox(title) {
+            const ascii = s => Uint8Array.from(s, c => c.charCodeAt(0));
+            const data = mp4Box('data', new Uint8Array([0, 0, 0, 1, 0, 0, 0, 0]), new TextEncoder().encode(title)); // 1 = UTF-8
+            const ilst = mp4Box('ilst', mp4Box('©nam', data));
+            const hdlr = mp4Box('hdlr', new Uint8Array(8), ascii('mdir'), ascii('appl'), new Uint8Array(9));
+            return mp4Box('udta', mp4Box('meta', new Uint8Array(4), hdlr, ilst));
+        }
+
+        // bytes[from, end) にある箱の一覧 [{ type, off, size }]。壊れていれば null
+        function mp4Children(bytes, from, end) {
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const list = [];
+            let off = from;
+            while (off + 8 <= end) {
+                const size = view.getUint32(off);
+                if (size < 8 || off + size > end) return null;
+                list.push({ type: String.fromCharCode(...bytes.subarray(off + 4, off + 8)), off, size });
+                off += size;
+            }
+            return list;
+        }
+
+        // moov から、トラックごとの時間の単位と既定のサンプル長を読む（長さの計算用）
+        function readMp4Tracks(bytes, moov) {
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const tracks = {};
+            for (const box of mp4Children(bytes, moov.off + 8, moov.off + moov.size) || []) {
+                if (box.type === 'trak') {
+                    let id = 0, timescale = 0;
+                    for (const t of mp4Children(bytes, box.off + 8, box.off + box.size) || []) {
+                        if (t.type === 'tkhd') id = view.getUint32(t.off + (bytes[t.off + 8] === 1 ? 28 : 20));
+                        if (t.type === 'mdia') {
+                            const mdhd = (mp4Children(bytes, t.off + 8, t.off + t.size) || []).find(m => m.type === 'mdhd');
+                            if (mdhd) timescale = view.getUint32(mdhd.off + (bytes[mdhd.off + 8] === 1 ? 28 : 20));
+                        }
+                    }
+                    if (id && timescale) tracks[id] = Object.assign(tracks[id] || {}, { timescale });
+                } else if (box.type === 'mvex') {
+                    for (const t of mp4Children(bytes, box.off + 8, box.off + box.size) || []) {
+                        if (t.type === 'trex') {
+                            const id = view.getUint32(t.off + 12);
+                            tracks[id] = Object.assign(tracks[id] || {}, { defaultDuration: view.getUint32(t.off + 20) });
+                        }
+                    }
+                }
+            }
+            return tracks;
+        }
+
+        // 最初のデータを作り直す。戻り値 { bytes, header }。header は停止時に長さを書き込む位置など。
+        // 書き込めない形（moov が途中で切れている等）なら header: null で元のデータのまま返す
+        function prepareMp4Header(bytes, title) {
+            const top = mp4Children(bytes, 0, bytes.length);
+            const moov = top && top.find(b => b.type === 'moov');
+            const children = moov && mp4Children(bytes, moov.off + 8, moov.off + moov.size);
+            const mvhd = children && children.find(b => b.type === 'mvhd');
+            if (!mvhd) return { bytes, header: null };
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const mvhdVersion = bytes[mvhd.off + 8];
+            const timescale = view.getUint32(mvhd.off + (mvhdVersion === 1 ? 28 : 20));
+
+            const parts = [bytes.subarray(0, moov.off + 8)];
+            let pos = moov.off + 8;
+            let mvhdPos = 0, mehdPos = 0;
+            for (const box of children) {
+                const raw = bytes.subarray(box.off, box.off + box.size);
+                if (box.type === 'mvhd') mvhdPos = pos;
+                if (box.type === 'mvex') {
+                    const sub = mp4Children(bytes, box.off + 8, box.off + box.size) || [];
+                    const mehd = sub.find(b => b.type === 'mehd');
+                    if (mehd) {
+                        // すでにあればそれを使う（version 1 だけ対応）
+                        if (bytes[mehd.off + 8] === 1) mehdPos = pos + (mehd.off - box.off) + 12;
+                    } else {
+                        // 長さの入れ物（mehd, version 1, 64bit）を mvex の先頭に足す
+                        const newMehd = mp4Box('mehd', new Uint8Array([1, 0, 0, 0]), new Uint8Array(8));
+                        const head = new Uint8Array(8);
+                        head.set(raw.subarray(0, 8));
+                        new DataView(head.buffer).setUint32(0, box.size + newMehd.length);
+                        parts.push(head, newMehd, raw.subarray(8));
+                        mehdPos = pos + 8 + 12;
+                        pos += box.size + newMehd.length;
+                        continue;
+                    }
+                }
+                parts.push(raw);
+                pos += box.size;
+            }
+            if (title) {
+                const udta = mp4TitleBox(title);
+                parts.push(udta);
+                pos += udta.length;
+            }
+            parts.push(bytes.subarray(moov.off + moov.size));
+
+            const total = parts.reduce((n, p) => n + p.length, 0);
+            const out = new Uint8Array(total);
+            let off = 0;
+            for (const p of parts) { out.set(p, off); off += p.length; }
+            new DataView(out.buffer).setUint32(moov.off, pos - moov.off); // moov の新しいサイズ
+
+            return {
+                bytes: out,
+                header: { timescale, mvhdPos, mvhdVersion, mehdPos, tracks: readMp4Tracks(out, { off: moov.off, size: pos - moov.off }) }
+            };
+        }
+
+        async function prepareMp4FirstChunk(blob, title) {
+            try {
+                const { bytes, header } = prepareMp4Header(new Uint8Array(await blob.arrayBuffer()), title);
+                return { blob: header ? new Blob([bytes], { type: blob.type }) : blob, header };
+            } catch (err) {
+                console.warn('MP4の情報部分の書き込みに失敗（そのまま保存）', err);
+                return { blob, header: null };
+            }
+        }
+
+        // データ中の各断片（moof）から、最後のサンプルの終わりの時刻（秒）を求める。分からなければ 0
+        function mp4EndSeconds(bytes, tracks) {
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            let maxEnd = 0;
+            for (const moof of (mp4Children(bytes, 0, bytes.length) || []).filter(b => b.type === 'moof')) {
+                for (const traf of (mp4Children(bytes, moof.off + 8, moof.off + moof.size) || []).filter(b => b.type === 'traf')) {
+                    let track = null, defaultDuration = 0, base = 0, sum = 0;
+                    for (const b of mp4Children(bytes, traf.off + 8, traf.off + traf.size) || []) {
+                        const flags = view.getUint32(b.off + 8) & 0xffffff;
+                        if (b.type === 'tfhd') {
+                            const id = view.getUint32(b.off + 12);
+                            track = tracks[id];
+                            defaultDuration = track && track.defaultDuration || 0;
+                            let p = b.off + 16;
+                            if (flags & 0x01) p += 8;
+                            if (flags & 0x02) p += 4;
+                            if (flags & 0x08) defaultDuration = view.getUint32(p);
+                        } else if (b.type === 'tfdt') {
+                            base = bytes[b.off + 8] === 1 ? Number(view.getBigUint64(b.off + 12)) : view.getUint32(b.off + 12);
+                        } else if (b.type === 'trun') {
+                            const count = view.getUint32(b.off + 12);
+                            let p = b.off + 16;
+                            if (flags & 0x01) p += 4;
+                            if (flags & 0x04) p += 4;
+                            const step = 4 * ((flags & 0x100 ? 1 : 0) + (flags & 0x200 ? 1 : 0) + (flags & 0x400 ? 1 : 0) + (flags & 0x800 ? 1 : 0));
+                            for (let i = 0; i < count; i++) {
+                                sum += flags & 0x100 ? view.getUint32(p) : defaultDuration;
+                                p += step;
+                            }
+                        }
+                    }
+                    if (track && track.timescale) maxEnd = Math.max(maxEnd, (base + sum) / track.timescale);
+                }
+            }
+            return maxEnd;
+        }
+
+        // 長さ（秒）を書き込むための [{ position, data }]
+        function mp4DurationPatches(header, seconds) {
+            const units = Math.round(seconds * header.timescale);
+            const u64 = () => { const d = new Uint8Array(8); new DataView(d.buffer).setBigUint64(0, BigInt(units)); return d; };
+            const patches = [];
+            if (header.mvhdVersion === 1) {
+                patches.push({ position: header.mvhdPos + 32, data: u64() });
+            } else {
+                const d = new Uint8Array(4);
+                new DataView(d.buffer).setUint32(0, Math.min(units, 0xffffffff));
+                patches.push({ position: header.mvhdPos + 24, data: d });
+            }
+            if (header.mehdPos) patches.push({ position: header.mehdPos, data: u64() });
+            return patches;
+        }
+
+        // 最後のデータから長さを求める（求められなければ null）
+        async function mp4DurationFromLastChunk(header, lastChunk) {
+            if (!header || !lastChunk) return null;
+            try {
+                const sec = mp4EndSeconds(new Uint8Array(await lastChunk.arrayBuffer()), header.tracks);
+                return sec > 0 ? sec : null;
+            } catch (err) {
+                console.warn('MP4の長さを求められませんでした', err);
+                return null;
+            }
+        }
+
+        function describeError(err) {
+            if (!err || !err.name) return '❌ 予期しないエラーが発生しました';
+            switch (err.name) {
+                case 'NotAllowedError':
+                    return '❌ 画面共有またはマイクの許可が拒否されました';
+                case 'NotFoundError':
+                    return '❌ 共有可能な画面/マイクが見つかりませんでした';
+                case 'AbortError':
+                    // Chromeの内部エラーで、ユーザーのキャンセルとメッセージが異なる。
+                    // "Timeout starting video source" はキャプチャ開始のタイムアウトで、
+                    // ユーザー操作によるキャンセルではない(原因はOS側のキャプチャ機能の混雑など)。
+                    if (err.message && /timeout starting video source/i.test(err.message)) {
+                        return '❌ 画面キャプチャの開始に失敗しました(Chrome内部エラー)。もう一度お試しください。改善しない場合はPCを再起動してください';
+                    }
+                    return '⚠️ 画面共有の選択をキャンセルしました';
+                case 'NoAudioCancel':
+                    return '⚠️ 録画をキャンセルしました';
+                case 'NotSupportedError':
+                    return '❌ お使いのブラウザは対応していません';
+                case 'TimeoutError':
+                    return '❌ デバイスの取得がタイムアウトしました（タブを再読み込みしてください）';
+                case 'NotReadableError':
+                    return '❌ デバイスを他のアプリが使用中です（Teams/Meet を確認してください）';
+                case 'SecurityError':
+                    return pipWindow
+                        ? '❌ 前面表示ウインドウからは開始できませんでした。元のウインドウで録画を開始してください'
+                        : '❌ ブラウザにより操作がブロックされました。もう一度クリックしてください';
+                default:
+                    return `❌ エラーが発生しました (${err.name})`;
+            }
+        }
+
+        function resolveBitrate(qualityPreset, videoTrack) {
+            const settings = videoTrack.getSettings();
+            const height = settings.height || 1080;
+            const is4K = height > 1440;
+            const is720p = height <= 720;
+
+            if (qualityPreset === 'high') {
+                if (is4K) return 30_000_000;
+                if (is720p) return 6_000_000;
+                return 16_000_000;
+            } else if (qualityPreset === 'low') {
+                if (is4K) return 1_500_000;
+                if (is720p) return 300_000;
+                return 500_000;
+            } else {
+                // standard
+                if (is4K) return 6_000_000;
+                if (is720p) return 1_500_000;
+                return 3_000_000;
+            }
+        }
+
+        function readLock() {
+            try {
+                const raw = localStorage.getItem(LOCK_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function isLockHeldByOtherTab(lock) {
+            if (!lock || lock.tabId === TAB_ID) return false;
+            return (Date.now() - lock.ts) < LOCK_STALE_MS;
+        }
+
+        async function acquireRecordingLock() {
+            try {
+                if (isLockHeldByOtherTab(readLock())) return false;
+
+                localStorage.setItem(LOCK_KEY, JSON.stringify({ tabId: TAB_ID, ts: Date.now() }));
+                // 他タブと同時に取得を試みた場合に備え、少し待ってから再確認する
+                await new Promise(r => setTimeout(r, 80));
+                const confirmed = readLock();
+                if (!confirmed || confirmed.tabId !== TAB_ID) return false;
+
+                lockHeartbeatInterval = setInterval(() => {
+                    localStorage.setItem(LOCK_KEY, JSON.stringify({ tabId: TAB_ID, ts: Date.now() }));
+                }, 2000);
+                return true;
+            } catch (err) {
+                console.error('lock error', err);
+                return true; // ロック機構が使えない環境では録画をブロックしない
+            }
+        }
+
+        function releaseRecordingLock() {
+            if (lockHeartbeatInterval) {
+                clearInterval(lockHeartbeatInterval);
+                lockHeartbeatInterval = null;
+            }
+            const existing = readLock();
+            if (existing && existing.tabId === TAB_ID) {
+                localStorage.removeItem(LOCK_KEY);
+            }
+        }
+
+        function getSupportedRecordingFormat(preferredFormat = 'mp4') {
+			const mp4Candidates = [
+			    { mimeType: 'video/mp4;codecs=h264,aac', ext: 'mp4', desc: 'MP4 Video' },
+			    { mimeType: 'video/mp4', ext: 'mp4', desc: 'MP4 Video' }
+			];
+            const webmCandidates = [
+                { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm', desc: 'WebM Video' },
+                { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm', desc: 'WebM Video' },
+                { mimeType: 'video/webm', ext: 'webm', desc: 'WebM Video' }
+            ];
+
+            const primaryCandidates = preferredFormat === 'webm' ? webmCandidates : mp4Candidates;
+            const fallbackCandidates = preferredFormat === 'webm' ? mp4Candidates : webmCandidates;
+
+            for (const candidate of [...primaryCandidates, ...fallbackCandidates]) {
+                if (window.MediaRecorder && MediaRecorder.isTypeSupported(candidate.mimeType)) {
+                    return candidate;
+                }
+            }
+            return { mimeType: 'video/webm', ext: 'webm', desc: 'WebM Video' };
+        }
+
+        // ===== 録画タイトル =====
+        const titleOverlay = document.getElementById('titleOverlay');
+        const titleForm = document.getElementById('titleForm');
+        const titleInput = document.getElementById('titleInput');
+        const titleCancelButton = document.getElementById('titleCancelButton');
+        let titleResolve = null;
+
+        // ファイル名に使えない文字を「_」に置き換え、前後の空白や末尾の「.」を除く
+        function sanitizeTitle(title) {
+            return (title || '')
+                .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .replace(/[. ]+$/, '')
+                .slice(0, 80);
+        }
+
+        // 過去に入力したタイトル（新しい順に最大10件）を入力欄の候補に出す
+        const TITLE_HISTORY_KEY = 'recentTitles';
+        const TITLE_HISTORY_MAX = 10;
+        const titleField = document.getElementById('titleField');
+        const titleSuggest = document.getElementById('titleSuggest');
+
+        function loadTitleHistory() {
+            try {
+                const list = JSON.parse(localStorage.getItem(TITLE_HISTORY_KEY) || '[]');
+                return Array.isArray(list) ? list.filter(t => typeof t === 'string' && t) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function addTitleHistory(title) {
+            if (!title) return;
+            const list = [title, ...loadTitleHistory().filter(t => t !== title)].slice(0, TITLE_HISTORY_MAX);
+            try { localStorage.setItem(TITLE_HISTORY_KEY, JSON.stringify(list)); } catch (e) { console.warn(e); }
+        }
+
+        function removeTitleHistory(title) {
+            const list = loadTitleHistory().filter(t => t !== title);
+            try { localStorage.setItem(TITLE_HISTORY_KEY, JSON.stringify(list)); } catch (e) { console.warn(e); }
+        }
+
+        // ----- 候補の一覧（ブラウザ標準の候補表示は前面表示ウインドウで出ないため自前で表示） -----
+        let suggestItems = [];
+        let suggestIndex = -1;
+
+        function isSuggestOpen() {
+            return !titleSuggest.hidden;
+        }
+
+        function closeSuggest() {
+            titleSuggest.hidden = true;
+            titleSuggest.replaceChildren();
+            suggestItems = [];
+            suggestIndex = -1;
+            titleInput.setAttribute('aria-expanded', 'false');
+            titleInput.removeAttribute('aria-activedescendant');
+        }
+
+        // showAll: ▼ や ↓ では全件、文字入力中は入力した文字を含むものだけ
+        function openSuggest(showAll) {
+            const q = showAll ? '' : titleInput.value.trim().toLowerCase();
+            suggestItems = loadTitleHistory().filter(t => !q || t.toLowerCase().includes(q));
+            if (suggestItems.length === 0) { closeSuggest(); return; }
+            const doc = titleSuggest.ownerDocument;
+            suggestIndex = -1;
+            titleSuggest.replaceChildren(...suggestItems.map((t, i) => {
+                const li = doc.createElement('li');
+                li.id = 'titleSuggestItem' + i;
+                li.setAttribute('role', 'option');
+                const text = doc.createElement('span');
+                text.className = 'suggest-text';
+                text.textContent = t;
+                text.title = t;
+                const del = doc.createElement('button');
+                del.type = 'button';
+                del.className = 'suggest-del';
+                del.textContent = '✕';
+                del.title = '候補から削除';
+                del.setAttribute('aria-label', `「${t}」を候補から削除`);
+                del.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeTitleHistory(t);
+                    openSuggest(showAll);
+                });
+                li.append(text, del);
+                li.addEventListener('click', () => pickSuggest(i));
+                return li;
+            }));
+            titleSuggest.hidden = false;
+            titleInput.setAttribute('aria-expanded', 'true');
+            positionSuggest();
+        }
+
+        // 入力欄の下（狭ければ上、どちらも狭い1行表示ならウインドウ全体）に出す
+        function positionSuggest() {
+            const win = titleSuggest.ownerDocument.defaultView || window;
+            const r = titleInput.getBoundingClientRect();
+            const vh = win.innerHeight;
+            const below = vh - r.bottom - 6;
+            const above = r.top - 6;
+            const s = titleSuggest.style;
+            s.top = s.bottom = s.left = s.right = s.width = '';
+            // 大きな画面では一覧も拡大表示する（zoom）ので、位置・大きさは拡大前の値に直して入れる
+            const z = parseFloat(win.getComputedStyle(titleSuggest).zoom) || 1;
+            const px = (v) => (v / z) + 'px';
+            if (Math.max(below, above) < 40) {
+                s.top = '2px';
+                s.left = '2px';
+                s.right = '2px';
+                s.maxHeight = px(vh - 4);
+                return;
+            }
+            s.left = px(r.left);
+            s.width = px(r.width);
+            if (below >= 120 * z || below >= above) {
+                s.top = px(r.bottom + 2);
+                s.maxHeight = px(Math.min(below, 260 * z));
+            } else {
+                s.bottom = px(vh - r.top + 2);
+                s.maxHeight = px(Math.min(above, 260 * z));
+            }
+        }
+
+        function highlightSuggest(i) {
+            const items = titleSuggest.children;
+            if (items.length === 0) return;
+            suggestIndex = (i + items.length) % items.length;
+            [...items].forEach((li, k) => li.classList.toggle('active', k === suggestIndex));
+            items[suggestIndex].scrollIntoView({ block: 'nearest' });
+            titleInput.setAttribute('aria-activedescendant', items[suggestIndex].id);
+        }
+
+        function pickSuggest(i) {
+            const t = suggestItems[i];
+            if (t === undefined) return;
+            titleInput.value = t;
+            closeSuggest();
+            titleInput.focus();
+        }
+
+        // 候補を押しても入力欄からフォーカスが外れないようにする
+        titleSuggest.addEventListener('mousedown', (e) => e.preventDefault());
+        // 入力欄と一覧以外を押したら一覧を閉じる
+        titleOverlay.addEventListener('mousedown', (e) => {
+            if (!titleField.contains(e.target) && !titleSuggest.contains(e.target)) closeSuggest();
+        });
+        // 入力欄にカーソルが入ったとき・クリックしたとき・入力したときに候補を出す
+        // （空欄なら全件、文字があればその文字を含むものだけ）
+        titleInput.addEventListener('focus', () => openSuggest(false));
+        titleInput.addEventListener('click', () => {
+            if (!isSuggestOpen()) openSuggest(false);
+        });
+        titleInput.addEventListener('input', () => openSuggest(false));
+        titleInput.addEventListener('blur', closeSuggest);
+
+        // タイトル入力画面を出し、入力値（未入力は ''）を返す。キャンセル時は null
+        function askRecordingTitle() {
+            return new Promise(resolve => {
+                titleResolve = resolve;
+                titleInput.value = '';
+                titleOverlay.style.display = 'flex';
+                const overlayWin = titleOverlay.ownerDocument.defaultView || window;
+                overlayWin.requestAnimationFrame(() => titleOverlay.classList.add('active'));
+                overlayWin.focus();
+                titleInput.focus();
+                // ウインドウにフォーカスが無いと focus イベントが来ないため、開いた時点で候補を出す
+                // （表示の拡大アニメーション中は位置がずれるため、終わってから位置を決める）
+                Promise.all(titleForm.getAnimations().map(a => a.finished)).catch(() => { }).then(() => {
+                    if (titleResolve === resolve) openSuggest(false);
+                });
+            });
+        }
+
+        function closeTitleDialog(result) {
+            closeSuggest();
+            titleOverlay.classList.remove('active');
+            titleOverlay.style.display = 'none';
+            const resolve = titleResolve;
+            titleResolve = null;
+            if (resolve) resolve(result);
+        }
+
+        // 「録画開始」ボタン／Enterキー（このクリックの操作で保存先の選択画面を開ける）
+        titleForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            closeTitleDialog(sanitizeTitle(titleInput.value));
+        });
+        titleCancelButton.addEventListener('click', () => closeTitleDialog(null));
+        titleInput.addEventListener('keydown', (e) => {
+            if (e.isComposing) return; // 日本語変換中のキー操作は変換に任せる
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!isSuggestOpen()) {
+                    openSuggest(true);
+                    if (isSuggestOpen()) highlightSuggest(e.key === 'ArrowDown' ? 0 : -1);
+                } else {
+                    highlightSuggest(suggestIndex + (e.key === 'ArrowDown' ? 1 : -1));
+                }
+            } else if (e.key === 'Enter' && isSuggestOpen() && suggestIndex >= 0) {
+                e.preventDefault(); // 候補を選ぶだけで、録画はまだ始めない
+                pickSuggest(suggestIndex);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                if (isSuggestOpen()) closeSuggest();
+                else closeTitleDialog(null);
+            }
+        });
+
+        // ===== パソコンの音が取れていないときの確認 =====
+        const noAudioOverlay = document.getElementById('noAudioOverlay');
+        const noAudioRetryButton = document.getElementById('noAudioRetryButton');
+        let noAudioResolve = null;
+
+        // 'retry'（画面を選び直す）／'continue'（音声なしで録画）／'cancel'（中止）を返す
+        function askNoAudioChoice() {
+            return new Promise(resolve => {
+                noAudioResolve = resolve;
+                noAudioOverlay.style.display = 'flex';
+                const overlayWin = noAudioOverlay.ownerDocument.defaultView || window;
+                overlayWin.requestAnimationFrame(() => noAudioOverlay.classList.add('active'));
+                overlayWin.focus();
+                noAudioRetryButton.focus();
+            });
+        }
+
+        function closeNoAudioDialog(result) {
+            noAudioOverlay.classList.remove('active');
+            noAudioOverlay.style.display = 'none';
+            const resolve = noAudioResolve;
+            noAudioResolve = null;
+            if (resolve) resolve(result);
+        }
+
+        noAudioRetryButton.addEventListener('click', () => closeNoAudioDialog('retry'));
+        document.getElementById('noAudioContinueButton').addEventListener('click', () => closeNoAudioDialog('continue'));
+        document.getElementById('noAudioCancelButton').addEventListener('click', () => closeNoAudioDialog('cancel'));
+        noAudioOverlay.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeNoAudioDialog('cancel');
+            }
+        });
+
+        // ===== 録画中は画面を消さない（Screen Wake Lock） =====
+        // 表示中の文書でしか取得できないため、前面表示ウインドウと元のウインドウの
+        // 見えている方で取得する。隠れて解除されたら、見えた時点で取り直す
+        let wakeLock = null;
+        let wakeLockWin = null;
+        let wakeLockRequesting = false;
+
+        async function acquireWakeLock() {
+            if (!isRecording || wakeLock || wakeLockRequesting) return;
+            wakeLockRequesting = true;
+            try {
+                for (const w of [pipWindow, window]) {
+                    if (!w || !w.navigator.wakeLock || w.document.visibilityState !== 'visible') continue;
+                    try {
+                        const lock = await w.navigator.wakeLock.request('screen');
+                        if (!isRecording) { lock.release().catch(() => { }); return; }
+                        wakeLock = lock;
+                        wakeLockWin = w;
+                        lock.addEventListener('release', () => {
+                            if (wakeLock !== lock) return;
+                            wakeLock = null;
+                            wakeLockWin = null;
+                            // もう一方のウインドウが見えていれば、そちらで取り直す
+                            setTimeout(acquireWakeLock, 0);
+                        });
+                        return;
+                    } catch (err) {
+                        console.warn('wakeLock request failed', err);
+                    }
+                }
+            } finally {
+                wakeLockRequesting = false;
+            }
+        }
+
+        function releaseWakeLock() {
+            const lock = wakeLock;
+            wakeLock = null;
+            wakeLockWin = null;
+            if (lock) lock.release().catch(() => { });
+        }
+
+        // 保存先の選択画面は、操作したウインドウ（前面表示中はその小さいウインドウ）から開く。
+        // 元のウインドウが最小化などで見えていないと、Chromeは元のウインドウからの
+        // 選択画面を開かずに、すぐ「キャンセル（AbortError）」として返すため
+        // 選択画面がすぐ（人が操作できない速さで）キャンセルになったら、Chromeに拒否されたとみなす
+        const PICKER_INSTANT_ABORT_MS = 700;
+
+        async function pickSaveFile(options) {
+            const startedAt = performance.now();
+            try {
+                return await pickSaveFileInner(options);
+            } catch (err) {
+                if (err && err.name === 'AbortError' && performance.now() - startedAt < PICKER_INSTANT_ABORT_MS) {
+                    err.pickerRefused = true;
+                }
+                throw err;
+            }
+        }
+
+        async function pickSaveFileInner(options) {
+            const win = uiWindow();
+            if (win !== window && typeof win.showSaveFilePicker === 'function') {
+                let handle = null;
+                try {
+                    handle = await win.showSaveFilePicker(options);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') throw err;
+                    console.warn('前面表示ウインドウから保存先を選べなかったため、元のウインドウで開きます', err);
+                }
+                if (handle) {
+                    // 前面表示ウインドウを閉じても書き込みが途切れないよう、元のウインドウ側に複製して使う
+                    try { return structuredClone(handle); } catch (e) { return handle; }
+                }
+            }
+            return window.showSaveFilePicker(options);
+        }
+
+        // Chrome は前面表示ウインドウが小さい（中身がおよそ幅400×高さ250未満）と、
+        // そこからの保存先の選択画面を開かずに「キャンセル（AbortError）」として返す。
+        // 大きさの変更はクリック操作の権利を使い切るため、保存先を選ぶ直前ではなく
+        // 録画ボタンを押した時点で広げ、タイトル入力の「録画開始」のクリックで選択画面を開く
+        const PIP_DIALOG_MIN_INNER_WIDTH = 480;
+        const PIP_DIALOG_MIN_INNER_HEIGHT = 320;
+        let pipSizeBeforeDialogs = null;
+
+        function enlargePipForDialogs() {
+            const win = pipWindow;
+            if (!win || pipSizeBeforeDialogs) return;
+            if (win.innerWidth >= PIP_DIALOG_MIN_INNER_WIDTH && win.innerHeight >= PIP_DIALOG_MIN_INNER_HEIGHT) return;
+            const w = win.outerWidth, h = win.outerHeight;
+            const frameW = w - win.innerWidth, frameH = h - win.innerHeight;
+            try {
+                win.resizeTo(Math.max(w, PIP_DIALOG_MIN_INNER_WIDTH + frameW), Math.max(h, PIP_DIALOG_MIN_INNER_HEIGHT + frameH));
+                pipSizeBeforeDialogs = { win, w, h };
+            } catch (err) {
+                console.warn('前面表示ウインドウを広げられませんでした', err);
+            }
+        }
+
+        // 録画の開始（またはキャンセル）後に元の大きさへ戻す。
+        // すぐ戻せなければ（操作の権利が無い）、次にウインドウ内を押したときに戻す
+        function restorePipSizeAfterDialogs() {
+            if (titleResolve) return; // タイトル入力中（録画ボタンの二度押し）は広げたままにする
+            const saved = pipSizeBeforeDialogs;
+            pipSizeBeforeDialogs = null;
+            if (!saved || saved.win !== pipWindow) return;
+            const restore = () => {
+                try { saved.win.resizeTo(saved.w, saved.h); } catch (e) { /* 操作の権利が無い */ }
+            };
+            restore();
+            setTimeout(() => {
+                if (saved.win !== pipWindow || pipSizeBeforeDialogs) return;
+                if (Math.abs(saved.win.outerWidth - saved.w) <= 2 && Math.abs(saved.win.outerHeight - saved.h) <= 2) return;
+                const onPointerDown = (e) => {
+                    saved.win.removeEventListener('pointerdown', onPointerDown, true);
+                    // 次の録画開始のクリックなら、広げたままにする（戻すと広げ直せなくなる）
+                    if (pipSizeBeforeDialogs || titleResolve) return;
+                    if (!isRecording && recordButton.contains(e.target)) {
+                        pipSizeBeforeDialogs = saved; // その録画の開始後に、改めて元の大きさへ戻す
+                        return;
+                    }
+                    if (saved.win === pipWindow) restore();
+                };
+                saved.win.addEventListener('pointerdown', onPointerDown, true);
+            }, 300);
+        }
+
+        // 通常のタブのウインドウはスクリプトで大きくできない（Chrome の制限）。
+        // 元のウインドウが小さいときは、録画ボタンのクリックで十分な大きさの前面表示ウインドウを
+        // 一時的に開き、タイトル入力の「録画開始」のクリックでそこから保存先の選択画面を開く。
+        // 録画の開始（またはキャンセル）後に閉じて元に戻す
+        let autoPipForDialogs = false;
+
+        function openPipForDialogsIfMainTooSmall() {
+            if (!PIP_SUPPORTED || pipWindow || titleResolve) return null;
+            if (window.innerWidth >= PIP_DIALOG_MIN_INNER_WIDTH && window.innerHeight >= PIP_DIALOG_MIN_INNER_HEIGHT) return null;
+            autoPipForDialogs = true;
+            return openPip({ forDialogs: true }).then(() => {
+                if (!pipWindow) autoPipForDialogs = false;
+            });
+        }
+
+        function closeAutoPipAfterDialogs() {
+            if (!autoPipForDialogs || titleResolve) return;
+            autoPipForDialogs = false;
+            closePip();
+        }
+
+        // 画面の選択画面は元のウインドウに表示されるため、最小化などで見えていなければ元に戻す
+        // （前面表示ウインドウはそのまま残る）
+        function showMainWindowForPicker() {
+            if (pipWindow && document.visibilityState !== 'visible') {
+                try { window.focus(); } catch (e) { /* 戻せなくても続ける */ }
+            }
+        }
+
+        async function setupFileWriter(format, title = '') {
+            if (!('showSaveFilePicker' in window)) {
+                statusText.textContent = '❌ お使いのブラウザは対応していません';
+                return false;
+            }
+            try {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = (now.getMonth() + 1).toString().padStart(2, '0');
+                const day = now.getDate().toString().padStart(2, '0');
+                const hours = now.getHours().toString().padStart(2, '0');
+                const minutes = now.getMinutes().toString().padStart(2, '0');
+                const seconds = now.getSeconds().toString().padStart(2, '0');
+
+                const fileName = `${year}${month}${day}_${hours}${minutes}${seconds}${title ? '_' + title : ''}.${format.ext}`;
+
+                fileHandle = await pickSaveFile({
+                    suggestedName: fileName,
+                    types: [{
+                        description: format.desc,
+                        accept: { [`video/${format.ext}`]: [`.${format.ext}`] }
+                    }]
+                });
+                // このあと開く画面の選択画面が見えるようにする（保存先を選んだ直後に行う）
+                showMainWindowForPicker();
+                await setMeta('fileName', fileHandle.name);
+                await setMeta('mimeType', format.mimeType);
+                writableStream = await fileHandle.createWritable();
+                return true;
+            } catch (err) {
+                console.warn('setupFileWriter failed', err, {
+                    pip: !!pipWindow,
+                    mainVisibility: document.visibilityState,
+                    pipVisibility: pipWindow ? pipWindow.document.visibilityState : null
+                });
+                statusText.textContent = err && err.pickerRefused
+                    ? '⚠️ 保存先の選択画面を開けませんでした（ブラウザが拒否）'
+                    : err && err.name === 'AbortError'
+                        ? '⚠️ ファイル保存をキャンセルしました'
+                        : describeError(err);
+                return false;
+            }
+        }
+
+        function resetSelectsEnabled() {
+            formatSelect.disabled = false;
+            qualitySelect.disabled = false;
+            resolutionSelect.disabled = false;
+            fpsSelect.disabled = false;
+            micDeviceSelect.disabled = false;
+        }
+
+        recordButton.addEventListener('click', async () => {
+            if (!isRecording) {
+                // 前面表示が小さいと保存先の選択画面を開けないため、先に広げておく（await より前に行う）
+                enlargePipForDialogs();
+                // 元のウインドウが小さいときは、一時的に前面表示ウインドウを開いてそこで入力・選択する
+                const pipForDialogs = openPipForDialogsIfMainTooSmall();
+                // マイクテスト中なら終わらせる（同じマイクを二重に掴まない）
+                stopMicTest();
+                setMicTestHint('');
+                // 前回の失敗などで掴んだままのキャプチャが残っていれば先に解放する
+                releaseMediaResources();
+                try {
+                    if (pipForDialogs) await pipForDialogs;
+                    // 未保存の復元用データがある場合、新しい録画を始めると消えるため確認する
+                    if (pendingRecovery && !confirm('前回の未保存の録画データ（復元用）があります。\n破棄して新しく録画を始めますか？\n\n（残す場合は「キャンセル」を押し、先に「復元して保存」してください）')) {
+                        showRecoveryDialog('復元できる録画データがあります', '新しく録画を始める前に、復元して保存できます。');
+                        return;
+                    }
+                    if (titleResolve) return; // 入力画面を表示中
+                    const recordingTitle = await askRecordingTitle();
+                    if (recordingTitle === null) {
+                        statusText.textContent = '録画をキャンセルしました';
+                        return;
+                    }
+                    const lockAcquired = await acquireRecordingLock();
+                    if (!lockAcquired) {
+                        statusText.textContent = '⚠️ 他のタブで既に録画中です';
+                        return;
+                    }
+                    formatSelect.disabled = true;
+                    qualitySelect.disabled = true;
+                    resolutionSelect.disabled = true;
+                    fpsSelect.disabled = true;
+                    micDeviceSelect.disabled = true;
+
+                    const preferredFormat = formatSelect.value;
+                    const recordingFormat = getSupportedRecordingFormat(preferredFormat);
+
+                    if (!(await setupFileWriter(recordingFormat, recordingTitle))) {
+                        resetSelectsEnabled();
+                        releaseRecordingLock();
+                        return;
+                    }
+                    addTitleHistory(recordingTitle);
+
+                    // 保存先が決まった時点で、前回の復元用データを消して新しい録画用にする
+                    pendingRecovery = null;
+                    hideRecoveryDialog();
+                    await clearDB();
+                    await setMeta('isRecording', true);
+                    if (fileHandle) {
+                        await setMeta('fileName', fileHandle.name);
+                    }
+                    await setMeta('mimeType', recordingFormat.mimeType);
+                    await setMeta('startedAt', Date.now());
+                    await setMeta('title', recordingTitle); // 復元時に MP4 へタイトルを書き込むため
+
+                    statusText.textContent = '共有する画面を選択してください...';
+                    const selectedResolution = resolutionSelect.value;
+                    const selectedFps = parseInt(fpsSelect.value, 10) || 30;
+
+                    const videoConstraints = {
+                        frameRate: { ideal: selectedFps, max: selectedFps }
+                    };
+
+                    if (selectedResolution === '1080p') {
+                        videoConstraints.width = { max: 1920 };
+                        videoConstraints.height = { max: 1080 };
+                    } else if (selectedResolution === '720p') {
+                        videoConstraints.width = { max: 1280 };
+                        videoConstraints.height = { max: 720 };
+                    }
+
+                    // パソコンの音が取れていなければ確認する（音声共有のオンし忘れ対策）
+                    for (;;) {
+                        displayStream = await requestDisplayMediaWithRetry({
+                            video: videoConstraints,
+                            audio: { channelCount: 2, echoCancellation: false }
+                        });
+                        if (displayStream.getAudioTracks().length > 0) break;
+                        const choice = await askNoAudioChoice();
+                        if (choice === 'continue') break;
+                        stopStream(displayStream);
+                        displayStream = null;
+                        if (choice === 'cancel') {
+                            const err = new Error('no system audio');
+                            err.name = 'NoAudioCancel';
+                            throw err;
+                        }
+                        // 'retry'：このボタン操作で画面の選択画面をもう一度開く
+                        statusText.textContent = '共有する画面を選択してください...';
+                    }
+
+                    const videoTrack = displayStream.getVideoTracks()[0];
+                    if (videoTrack) {
+                        videoTrack.onended = () => {
+                            if (isRecording) {
+                                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                                    mediaRecorder.stop();
+                                }
+                                stopRecording();
+                            }
+                        };
+                    }
+
+                    previewVideo.srcObject = displayStream;
+
+                    // MP4(AAC)録画でプチプチノイズが出る対策：
+                    // ・サンプルレートを48kHzに固定し、エンコーダ手前での再変換（継ぎ目の不連続）を避ける
+                    // ・latencyHint:'playback' で音声処理のバッファを大きくし、録画負荷時の取りこぼしを防ぐ
+                    try {
+                        audioContext = new AudioContext({ sampleRate: 48000, latencyHint: 'playback' });
+                    } catch (e) {
+                        console.warn('AudioContext(48kHz) failed, fallback to default', e);
+                        audioContext = new AudioContext({ latencyHint: 'playback' });
+                    }
+                    audioDestination = audioContext.createMediaStreamDestination();
+                    // AACは16bit整数に変換されるため、±1.0を超えた音は角張って切り取られプチッと鳴る。
+                    // システム音声とマイクの合成で超えやすいので、最後にリミッターで頭を抑える
+                    const mixLimiter = audioContext.createDynamicsCompressor();
+                    mixLimiter.threshold.value = -3;
+                    mixLimiter.knee.value = 0;
+                    mixLimiter.ratio.value = 20;
+                    mixLimiter.attack.value = 0.003;
+                    mixLimiter.release.value = 0.25;
+                    mixLimiter.connect(audioDestination);
+                    const destination = mixLimiter;
+
+                    sysAnalyser = audioContext.createAnalyser();
+                    sysAnalyser.fftSize = 512;
+                    sysAnalyser.smoothingTimeConstant = 0.7;
+                    sysGainNode = audioContext.createGain();
+
+                    sysDisabledForSession = displayStream.getAudioTracks().length === 0;
+                    if (!sysDisabledForSession) {
+                        const sysSource = audioContext.createMediaStreamSource(new MediaStream([displayStream.getAudioTracks()[0]]));
+                        sysSource.connect(sysAnalyser);
+                        sysAnalyser.connect(sysGainNode);
+                        sysGainNode.connect(destination);
+                    }
+
+                    micDisabledForSession = micDeviceSelect.value === 'none';
+
+                    if (micDisabledForSession) {
+                        statusText.textContent = "🔊 システム音声のみ (マイクなし)";
+                    } else {
+                        micAnalyser = audioContext.createAnalyser();
+                        micAnalyser.fftSize = 512;
+                        micAnalyser.smoothingTimeConstant = 0.7;
+                        micGainNode = audioContext.createGain();
+
+                        try {
+                            // 音声デバイスが不調な場合 getUserMedia が永久に解決しないことがあるため、
+                            // 必ず打ち切ってマイクなしで録画を開始できるようにする
+                            micStream = await withStreamTimeout(
+                                navigator.mediaDevices.getUserMedia({
+                                    audio: {
+                                        echoCancellation: true,
+                                        noiseSuppression: true
+                                    }
+                                }),
+                                15000,
+                                'マイクの取得がタイムアウトしました'
+                            );
+                            const micSource = audioContext.createMediaStreamSource(micStream);
+                            const hpFilter = audioContext.createBiquadFilter();
+                            hpFilter.type = 'highpass';
+                            hpFilter.frequency.value = 150;
+                            micSource.connect(hpFilter);
+                            hpFilter.connect(micAnalyser);
+                            micAnalyser.connect(micGainNode);
+                            micGainNode.connect(destination);
+                            statusText.textContent = "🎤 システム音声 + マイク";
+                        } catch (e) {
+                            console.error('mic acquisition failed', e);
+                            micStream = null;
+                            micDisabledForSession = true;
+                            statusText.textContent = e && e.name === 'TimeoutError'
+                                ? "⚠️ マイク取得タイムアウト → システム音声のみで録画"
+                                : "⚠️ システム音声のみ";
+                            recordButton.classList.add('warning');
+                        }
+                    }
+
+                    isMicMuted = false;
+                    isSysMuted = false;
+                    updateMuteUI();
+
+                    // マイクもシステム音声も無い場合、destinationには何も接続されず
+                    // 「実体のない」無音トラックだけが存在する状態になる。これをそのまま
+                    // MediaRecorderに渡すと、MP4のフラグメント化ミュクサーが音声との同期待ちで
+                    // 内部バッファを正しくフラッシュできず、stop時に直近数秒分しか
+                    // 書き出されない不具合が発生するため、実音声ソースがある場合のみ
+                    // 音声トラックを含める。
+                    const hasAudioSource = displayStream.getAudioTracks().length > 0 || (!micDisabledForSession && !!micStream);
+                    const bitrate = resolveBitrate(qualitySelect.value, videoTrack);
+                    const combined = new MediaStream([
+                        ...displayStream.getVideoTracks(),
+                        ...(hasAudioSource ? audioDestination.stream.getAudioTracks() : [])
+                    ]);
+                    mediaRecorder = new MediaRecorder(combined, {
+                        mimeType: recordingFormat.mimeType,
+                        videoBitsPerSecond: bitrate,
+                        audioBitsPerSecond: 192000
+                    });
+
+                    // MP4 のときだけ、最初のデータ（動画の情報部分）にタイトルと長さの入れ物を足し、
+                    // 停止時に最後のデータから求めた長さを書き込む
+                    const isMp4 = recordingFormat.ext === 'mp4';
+                    let isFirstChunk = true;
+                    let mp4HeaderPromise = null;
+                    let lastChunk = null;
+
+                    mediaRecorder.ondataavailable = async (e) => {
+                        if (e.data.size > 0) {
+                            totalRecordedBytes += e.data.size;
+                            updateFileSizeDisplay();
+                            lastChunk = e.data;
+                            if (isFirstChunk && isMp4) {
+                                mp4HeaderPromise = prepareMp4FirstChunk(e.data, recordingTitle);
+                                if (writableStream) queueWrite(mp4HeaderPromise.then(r => r.blob));
+                            } else if (writableStream) {
+                                queueWrite(e.data);
+                            }
+                            isFirstChunk = false;
+                            // ブラウザが意図せず終了した場合に備え、復元用にも保存する
+                            // （圧縮済みデータを写すだけなのでCPU負荷はほぼない。正常終了時に消去）
+                            saveChunk(e.data);
+                        }
+                    };
+
+                    recordingFinalized = false;
+
+                    // 全データを書き終えた後、ファイル先頭の情報部分に長さを上書きする。
+                    // 失敗しても録画そのものは保存できるよう、エラーは握りつぶす
+                    // 書き込んだ長さ（秒）を返す。書き込めなかったら null
+                    async function writeMp4Duration() {
+                        if (!mp4HeaderPromise) return null;
+                        try {
+                            const { header } = await mp4HeaderPromise;
+                            const seconds = await mp4DurationFromLastChunk(header, lastChunk);
+                            if (!seconds) return null;
+                            for (const p of mp4DurationPatches(header, seconds)) {
+                                await writableStream.write({ type: 'write', position: p.position, data: p.data });
+                            }
+                            return seconds;
+                        } catch (err) {
+                            console.warn('MP4の長さの書き込みに失敗（長さなしで保存）', err);
+                            return null;
+                        }
+                    }
+
+                    async function finalizeRecording(errorLabel) {
+                        if (recordingFinalized) return;
+                        recordingFinalized = true;
+                        try {
+                            if (writableStream) {
+                                statusText.textContent = "ファイルを保存中...";
+                                showSavingModal(totalRecordedBytes);
+                                await writeQueue;
+                                await writeMp4Duration();
+                                await writableStream.close();
+                                statusText.textContent = errorLabel
+                                    ? `⚠️ エンコードエラーのため録画を終了しました (${errorLabel})`
+                                    : "✅ 録画が保存されました";
+                                hideSavingModal(!errorLabel, errorLabel);
+                            }
+                            clearDB().catch(err => console.error(err));
+                        } catch (err) {
+                            console.error(err);
+                            statusText.textContent = describeError(err);
+                            hideSavingModal(false, describeError(err));
+                            // 保存の確定に失敗した場合は、復元用の保存から取り出せるようにする
+                            if (!chunkBackupDisabled) {
+                                setTimeout(async () => {
+                                    try {
+                                        const chunkCount = await countChunks();
+                                        if (!chunkCount) return;
+                                        const mimeType = await getMeta('mimeType') || recordingFormat.mimeType;
+                                        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+                                        pendingRecovery = {
+                                            fileName: await getMeta('fileName') || `recovered_recording.${ext}`,
+                                            mimeType,
+                                            ext,
+                                            startedAt: await getMeta('startedAt'),
+                                            chunkCount
+                                        };
+                                        showRecoveryDialog('録画ファイルの保存に失敗しました', '復元用に保存していたデータから、別のファイルとして保存できます。');
+                                    } catch (e) { console.error(e); }
+                                }, 3300);
+                            }
+                        } finally {
+                            releaseRecordingLock();
+                            setTimeout(() => {
+                                if (!isRecording && !isSaving) statusText.textContent = "クリックして録画開始";
+                            }, 3000);
+                        }
+                    }
+
+                    mediaRecorder.onstop = () => finalizeRecording(null);
+
+                    mediaRecorder.onerror = (event) => {
+                        const errName = event && event.error && event.error.name ? event.error.name : '不明なエラー';
+                        console.error('MediaRecorder error', event && event.error);
+                        if (isRecording) {
+                            stopRecording();
+                            if (displayStream) displayStream.getTracks().forEach(t => t.stop());
+                        }
+                        finalizeRecording(errName);
+                    };
+
+                    mediaRecorder.start(1000);
+                    currentRecordingTitle = recordingTitle;
+                    startRecording();
+                    updateRecTitle();
+                } catch (err) {
+                    console.error(err);
+                    if (writableStream) {
+                        try { await writableStream.abort(); } catch (e) { console.error(e); }
+                    }
+                    stopRecording();
+                    resetSelectsEnabled();
+                    await clearDB();
+                    statusText.textContent = describeError(err);
+                    releaseRecordingLock();
+                } finally {
+                    restorePipSizeAfterDialogs();
+                    closeAutoPipAfterDialogs();
+                }
+            } else {
+                if (mediaRecorder) mediaRecorder.stop();
+                stopRecording();
+                if (displayStream) displayStream.getTracks().forEach(t => t.stop());
+            }
+        });
+    </script>
+
+
+</body></html>
