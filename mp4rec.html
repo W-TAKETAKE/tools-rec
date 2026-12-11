@@ -3118,7 +3118,7 @@
                 webm: false
             };
             if (support.mediaRecorder) {
-                support.mp4 = ['video/mp4;codecs=h264,aac', 'video/mp4']
+                support.mp4 = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=h264,aac', 'video/mp4']
                     .some(t => MediaRecorder.isTypeSupported(t));
                 support.webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
                     .some(t => MediaRecorder.isTypeSupported(t));
@@ -4361,8 +4361,14 @@
         }
 
         function getSupportedRecordingFormat(preferredFormat = 'mp4') {
+			// Chromeは 'h264,aac' という書き方を受け付けず、素の 'video/mp4' に落ちると
+			// VP9 + Opus のMP4になる。Opus入りMP4は再生時に音声部分でプチプチノイズが出るため、
+			// Chromeが理解する 'avc1' / 'mp4a.40.2' でAAC音声を優先して指定する
 			const mp4Candidates = [
+			    { mimeType: 'video/mp4;codecs=avc1.640033,mp4a.40.2', ext: 'mp4', desc: 'MP4 Video' },
+			    { mimeType: 'video/mp4;codecs=avc1,mp4a.40.2', ext: 'mp4', desc: 'MP4 Video' },
 			    { mimeType: 'video/mp4;codecs=h264,aac', ext: 'mp4', desc: 'MP4 Video' },
+			    { mimeType: 'video/mp4;codecs=vp9,mp4a.40.2', ext: 'mp4', desc: 'MP4 Video' },
 			    { mimeType: 'video/mp4', ext: 'mp4', desc: 'MP4 Video' }
 			];
             const webmCandidates = [
